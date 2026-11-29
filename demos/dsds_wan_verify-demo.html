@@ -453,17 +453,17 @@ h2.section-title{font-size:1.4rem;margin-bottom:1.1rem;text-align:center;}
     <h2 class="section-title" id="galleryTitle">See it in the app</h2>
     <div class="shots-grid">
       <button class="shot-tile" type="button" data-shot="dashboard">
-        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">router_ip:port · Dashboard</span></span>
+        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">192.168.0.1:8000 · Dashboard</span></span>
         <img alt="Dashboard: monitor status bar with Switch SIM Now, the Preferred SIM selector, and a card per SIM slot with signal and test results">
         <span class="shot-cap"><span><b>Dashboard</b>: the connected SIM with live signal and passing tests, the standby SIM beside it, and the Preferred SIM selector.</span><i class="fa-solid fa-expand" aria-hidden="true"></i></span>
       </button>
       <button class="shot-tile" type="button" data-shot="tests">
-        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">router_ip:port · Connectivity Tests</span></span>
+        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">192.168.0.1:8000 · Connectivity Tests</span></span>
         <img alt="Connectivity Tests page: per-slot tabs with how ping and HTTP combine, settle time, failback holdoff, and the ping test settings">
         <span class="shot-cap"><span><b>Connectivity Tests</b>: per-SIM ping and HTTP checks, how they combine, settle time, and the failback holdoff.</span><i class="fa-solid fa-expand" aria-hidden="true"></i></span>
       </button>
       <button class="shot-tile" type="button" data-shot="signal">
-        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">router_ip:port · Signal Thresholds</span></span>
+        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">192.168.0.1:8000 · Signal Thresholds</span></span>
         <img alt="Signal Thresholds page: per-slot toggles, consecutive readings, and a threshold table with live LTE and 5G values">
         <span class="shot-cap"><span><b>Signal Thresholds</b>: a signal floor per SIM with live readings, the one test that works on a standby SIM.</span><i class="fa-solid fa-expand" aria-hidden="true"></i></span>
       </button>
@@ -519,7 +519,7 @@ h2.section-title{font-size:1.4rem;margin-bottom:1.1rem;text-align:center;}
     </div>
     <ul class="setup-notes">
       <li>Set fields in Ericsson NetCloud Manager under the device or group's <b>SDK Data</b>. Restart the app after changing the web port; slot settings reload on their own.</li>
-      <li>Open the web UI at <code>http://router_ip:&lt;port&gt;</code>. The port is in the app log at startup.</li>
+      <li>Open the web UI at <code>http://192.168.0.1:8000</code>. The port is in the app log at startup.</li>
       <li>If LAN clients time out, add a zone firewall forward from the Primary LAN Zone to the Router Zone. The UI has no authentication, so keep that forward scoped to trusted networks.</li>
       <li>Needs a dual-SIM (DSDS) modem. Ping uses the router's IP Verify feature; on a model without it, use the HTTP and signal tests.</li>
     </ul>

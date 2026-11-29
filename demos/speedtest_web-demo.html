@@ -599,22 +599,22 @@ h2.section-title{font-size:1.4rem;margin-bottom:1.1rem;text-align:center;}
     <h2 class="section-title" id="galleryTitle">See it in the app</h2>
     <div class="shots-grid four">
       <button class="shot-tile" type="button" data-shot="run">
-        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">router_ip:port · Run Tests</span></span>
+        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">192.168.0.1:8000 · Run Tests</span></span>
         <img alt="Run Tests page: engine, interface, duration, data limit, and latency options, plus an hourly schedule with auto-start on boot">
         <span class="shot-cap"><span><b>Run tests</b>: pick the engine and WAN, then an hourly schedule that auto-starts on boot.</span><i class="fa-solid fa-expand" aria-hidden="true"></i></span>
       </button>
       <button class="shot-tile" type="button" data-shot="history">
-        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">router_ip:port · History &amp; Reports</span></span>
+        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">192.168.0.1:8000 · History &amp; Reports</span></span>
         <img alt="History and Reports page: average, max, and min download and upload, latency, jitter, test counts, and a bar graph per test">
         <span class="shot-cap"><span><b>History and reports</b>: averages, highs and lows, a bar per test, and CSV or HTML reports.</span><i class="fa-solid fa-expand" aria-hidden="true"></i></span>
       </button>
       <button class="shot-tile" type="button" data-shot="servers">
-        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">router_ip:port · Servers</span></span>
+        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">192.168.0.1:8000 · Servers</span></span>
         <img alt="Server Management page: add netperf servers and a list of saved iPerf3 servers with port ranges, city, and country">
         <span class="shot-cap"><span><b>Servers</b>: saved netperf and iPerf3 servers, with port ranges for retry, stored in SDK Data.</span><i class="fa-solid fa-expand" aria-hidden="true"></i></span>
       </button>
       <button class="shot-tile" type="button" data-shot="outputs">
-        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">router_ip:port · Outputs</span></span>
+        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">192.168.0.1:8000 · Outputs</span></span>
         <img alt="Result Outputs page: checkboxes for Description, Asset ID, SDK Data, and a custom path, with SDK Data active">
         <span class="shot-cap"><span><b>Outputs</b>: choose where each result is written: Description, Asset ID, SDK Data, or a custom path.</span><i class="fa-solid fa-expand" aria-hidden="true"></i></span>
       </button>
@@ -674,7 +674,7 @@ h2.section-title{font-size:1.4rem;margin-bottom:1.1rem;text-align:center;}
     <ul class="setup-notes">
       <li>Set fields in Ericsson NetCloud Manager under the device or group's <b>SDK Data</b>. The web port and schedule are read at startup, so restart the app after changing them.</li>
       <li>With the SDK Data output on, the app writes each result to <code>speedtest_results</code>. That's an output, not a setting.</li>
-      <li>Open the web UI at <code>http://router_ip:&lt;port&gt;</code>. The port is in the app log at startup.</li>
+      <li>Open the web UI at <code>http://192.168.0.1:8000</code>. The port is in the app log at startup.</li>
       <li>LAN access to the web port needs a zone firewall forward from the Primary LAN Zone to the Router Zone.</li>
       <li>Needs NCOS 7.25 or later. Ookla needs your own licensed ARM64 binary in the app folder; iPerf3 needs a server you provide.</li>
     </ul>

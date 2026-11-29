@@ -450,7 +450,7 @@ input[type=range]{accent-color:var(--primary-color);width:120px;}
 
     <!-- the app's rules page, with its real fields -->
     <div class="appui" id="appui">
-      <div class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">router_ip:&lt;port&gt; · IFTTT Rule Engine · Rules</span></div>
+      <div class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">192.168.0.1:8000 · IFTTT Rule Engine · Rules</span></div>
       <div class="appui-body" id="builder"></div>
     </div>
 
@@ -530,32 +530,32 @@ input[type=range]{accent-color:var(--primary-color);width:120px;}
     <h2 class="section-title" id="galleryTitle">See it in the app</h2>
     <div class="shots-grid">
       <button class="shot-tile" type="button" data-shot="home">
-        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">router_ip:port · Home</span></span>
+        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">192.168.0.1:8000 · Home</span></span>
         <img alt="The homepage: a short description, condition type badges for IF, WHILE, WHEN, WHERE, and THEN, four feature cards, and a Get Started button">
         <span class="shot-cap"><span><b>Homepage</b>: condition type badges and feature highlights, with Get Started.</span><i class="fa-solid fa-expand" aria-hidden="true"></i></span>
       </button>
       <button class="shot-tile" type="button" data-shot="rules">
-        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">router_ip:port · Rules</span></span>
+        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">192.168.0.1:8000 · Rules</span></span>
         <img alt="The rules page: a sidebar palette of conditions and actions, and a new rule card with a polling interval trigger, an IF condition, and a Log action">
         <span class="shot-cap"><span><b>Rules page</b>: the sidebar palette and an expanded rule card in the drag-and-drop builder.</span><i class="fa-solid fa-expand" aria-hidden="true"></i></span>
       </button>
       <button class="shot-tile" type="button" data-shot="when">
-        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">router_ip:port · Rules</span></span>
+        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">192.168.0.1:8000 · Rules</span></span>
         <img alt="A rule named Midnight reboot: a WHEN condition for any day at 12:00 a.m., then a Set action writing 1 to control/system/reboot, with the unsaved changes banner showing">
         <span class="shot-cap"><span><b>WHEN schedule</b>: a day and time condition, here driving a Set action.</span><i class="fa-solid fa-expand" aria-hidden="true"></i></span>
       </button>
       <button class="shot-tile" type="button" data-shot="where">
-        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">router_ip:port · Rules</span></span>
+        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">192.168.0.1:8000 · Rules</span></span>
         <img alt="A rule named Geofence Alert: a WHERE condition on the router's current location, not within 5 miles of a target latitude and longitude for a 5-minute duration, then an Alert action">
         <span class="shot-cap"><span><b>WHERE geofence</b>: the router's live location, a radius, and target coordinates.</span><i class="fa-solid fa-expand" aria-hidden="true"></i></span>
       </button>
       <button class="shot-tile" type="button" data-shot="examples">
-        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">router_ip:port · Rules</span></span>
+        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">192.168.0.1:8000 · Rules</span></span>
         <img alt="A rule named Business hours WAN state: an IF condition on status/wan/connection_state equal to connected, AND a WHILE weekdays 9 a.m. to 5 p.m. window, then a Log action">
         <span class="shot-cap"><span><b>More than one condition</b>: an IF path check and a WHILE time window in one rule card.</span><i class="fa-solid fa-expand" aria-hidden="true"></i></span>
       </button>
       <button class="shot-tile" type="button" data-shot="browse">
-        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">router_ip:port · Browse Config Store</span></span>
+        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">192.168.0.1:8000 · Browse Config Store</span></span>
         <img alt="The Browse Config Store dialog at status/wan, listing keys such as connection_state with the value connected and primary_device with ethernet-wan">
         <span class="shot-cap"><span><b>Browse Config Store</b>: a root selector, breadcrumbs, and key and value results to pick a path.</span><i class="fa-solid fa-expand" aria-hidden="true"></i></span>
       </button>
@@ -591,7 +591,7 @@ input[type=range]{accent-color:var(--primary-color);width:120px;}
     </div>
     <ul class="setup-notes">
       <li>Set <code>ifttt_web_port</code> in Ericsson NetCloud Manager under the device or group's <b>SDK Data</b>, then restart the app.</li>
-      <li>Open the web UI at <code>http://router_ip:&lt;port&gt;</code>. The port is in the app log, for example <code>Web server started on port 8000</code>. It comes up after the 120-second uptime wait.</li>
+      <li>Open the web UI at <code>http://192.168.0.1:8000</code>. The port is in the app log, for example <code>Web server started on port 8000</code>. It comes up after the 120-second uptime wait.</li>
       <li>From the LAN, add a zone firewall forward from the Primary LAN Zone to the Router Zone. Through NetCloud Manager, use LAN Manager with HTTP to <code>127.0.0.1</code> and the app's port. The page has no login, so keep that access to trusted networks.</li>
       <li>Needs NCOS 7.25 or later. WHERE conditions need a GPS module with a fix.</li>
       <li>To move a rule to another router, use Copy rule and add the JSON to that router's appdata or post it to <code>/api/rules</code>.</li>

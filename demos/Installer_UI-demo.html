@@ -532,7 +532,7 @@ h2.section-title{font-size:1.4rem;margin-bottom:1.1rem;text-align:center;}
       <div class="device" id="device">
         <div class="device-chrome">
           <span class="d"></span><span class="d"></span><span class="d"></span>
-          <span class="url" id="urlTxt">http://router_ip:8000/</span>
+          <span class="url" id="urlTxt">http://192.168.0.1:8000/</span>
           <button class="btn btn-ghost btn-sm back" id="backBtn" type="button" hidden><i class="fa-solid fa-arrow-left"></i> Back</button>
         </div>
 
@@ -620,17 +620,17 @@ h2.section-title{font-size:1.4rem;margin-bottom:1.1rem;text-align:center;}
     <h2 class="section-title" id="galleryTitle">See it in the app</h2>
     <div class="shots-grid">
       <button class="shot-tile" type="button" data-shot="wifi">
-        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">router_ip:port</span></span>
+        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">192.168.0.1:8000</span></span>
         <img alt="WiFi settings page showing current SSID E3000-abc, fields for the new SSID, WiFi password, and installer password, and the Save settings, Signal monitor, and Run speedtest buttons">
         <span class="shot-cap"><span>The installer page: current SSID, the new SSID and password, the installer password, and three buttons.</span><i class="fa-solid fa-expand" aria-hidden="true"></i></span>
       </button>
       <button class="shot-tile" type="button" data-shot="signal">
-        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">router_ip:port/signal</span></span>
+        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">192.168.0.1:8000/signal</span></span>
         <img alt="Cellular signal monitor page listing RSSI -56, SINR 21.0, RSRP -85, and RSRQ -11">
         <span class="shot-cap"><span>Signal monitor with RSSI, SINR, RSRP, and RSRQ from the modem.</span><i class="fa-solid fa-expand" aria-hidden="true"></i></span>
       </button>
       <button class="shot-tile" type="button" data-shot="speed">
-        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">router_ip:port</span></span>
+        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">192.168.0.1:8000</span></span>
         <img alt="Speedtest result dialog over the installer page: carrier Carrier A, server Macarne LLC, download 108.50 Mbps, upload 24.44 Mbps, ping 116 ms">
         <span class="shot-cap"><span>An Ookla speedtest result: carrier, server, download, upload, and ping.</span><i class="fa-solid fa-expand" aria-hidden="true"></i></span>
       </button>
@@ -664,7 +664,7 @@ h2.section-title{font-size:1.4rem;margin-bottom:1.1rem;text-align:center;}
     </div>
     <ul class="setup-notes">
       <li>Set fields in Ericsson NetCloud Manager under the device or group's <b>SDK Data</b>, or on the router under <b>System &gt; SDK Data</b>. A new installer password applies on the next save or speedtest; a port change needs an app restart.</li>
-      <li>Open the page at <code>http://router_ip:&lt;port&gt;</code> from the router's WiFi or a LAN port. The port is in the app log at startup, for example <code>Web server started on port 8000</code>.</li>
+      <li>Open the page at <code>http://192.168.0.1:8000</code> from the router's WiFi or a LAN port. The port is in the app log at startup, for example <code>Web server started on port 8000</code>.</li>
       <li>For Ookla results, bundle an <code>ookla</code>, <code>speedtest</code>, or <code>speedtest-cli</code> binary in the app folder. Without one, the built-in Netperf test runs.</li>
       <li>Signal monitor needs a modem as the primary WAN; otherwise each value shows N/A.</li>
     </ul>
@@ -884,7 +884,7 @@ function openSignal(){
   if(busy) return;
   hideModal();
   el.pageWifi.hidden=true; el.pageSignal.hidden=false; el.back.hidden=false;
-  el.url.textContent='http://router_ip:8000/signal';
+  el.url.textContent='http://192.168.0.1:8000/signal';
   el.wave1.classList.add('on'); el.wave2.classList.add('on');
   const tick=()=>{
     el.pip.classList.add('on'); setTimeout(()=>el.pip.classList.remove('on'),400);
@@ -897,7 +897,7 @@ function openSignal(){
 function backToWifi(){
   if(refreshTimer){ clearInterval(refreshTimer); refreshTimer=null; }
   el.pageSignal.hidden=true; el.pageWifi.hidden=false; el.back.hidden=true;
-  el.url.textContent='http://router_ip:8000/';
+  el.url.textContent='http://192.168.0.1:8000/';
   el.wave1.classList.remove('on'); el.wave2.classList.remove('on');
 }
 

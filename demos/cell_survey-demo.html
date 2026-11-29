@@ -446,17 +446,17 @@ h2.section-title{font-size:1.4rem;margin-bottom:1.1rem;text-align:center;}
     <h2 class="section-title" id="galleryTitle">See it in the app</h2>
     <div class="shots-grid">
       <button class="shot-tile" type="button" data-shot="status">
-        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">router_ip:port · Run survey</span></span>
+        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">192.168.0.1:8000 · Run survey</span></span>
         <img alt="Run survey page: live modem status tiles above the results, 26 cells across 4 carriers, with Carrier B expanded">
         <span class="shot-cap"><span>Live modem status, then the survey: 26 cells across 4 carriers, strongest first, with <b>Export CSV</b>.</span><i class="fa-solid fa-expand" aria-hidden="true"></i></span>
       </button>
       <button class="shot-tile" type="button" data-shot="towers">
-        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">router_ip:port · Run survey</span></span>
+        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">192.168.0.1:8000 · Run survey</span></span>
         <img alt="Carrier C and Carrier A expanded to their individual 5G and LTE cells, each carrier with its own lock button">
         <span class="shot-cap"><span>Each carrier expands to its individual towers, with a lock button per carrier.</span><i class="fa-solid fa-expand" aria-hidden="true"></i></span>
       </button>
       <button class="shot-tile" type="button" data-shot="weakest">
-        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">router_ip:port · Run survey</span></span>
+        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">192.168.0.1:8000 · Run survey</span></span>
         <img alt="End of the results list: the weakest carrier, a single LTE cell at -117 dBm, listed last">
         <span class="shot-cap"><span>The weakest carrier lands last, with every cell's band, channel, and signal.</span><i class="fa-solid fa-expand" aria-hidden="true"></i></span>
       </button>
@@ -496,7 +496,7 @@ h2.section-title{font-size:1.4rem;margin-bottom:1.1rem;text-align:center;}
     </div>
     <ul class="setup-notes">
       <li>Set fields in Ericsson NetCloud Manager under the device or group's <b>SDK Data</b>, then restart the app.</li>
-      <li>Open the web UI at <code>http://router_ip:&lt;port&gt;</code>. The port is in the app log at startup.</li>
+      <li>Open the web UI at <code>http://192.168.0.1:8000</code>. The port is in the app log at startup.</li>
       <li>If LAN clients can't reach the page, add a zone firewall forward from the Primary LAN Zone to the Router Zone.</li>
       <li>The survey needs an Ericsson 5GD or 5GF modem. eSIM buttons appear only on an eSIM modem with a profile installed for that carrier.</li>
     </ul>

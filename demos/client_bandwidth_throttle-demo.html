@@ -453,7 +453,7 @@ input.num.typed{box-shadow:0 0 0 3px var(--primary-tint);}
 
     <!-- the app's real controls -->
     <div class="appui off" id="appui">
-      <div class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url" id="appUrl">router_ip:&lt;port&gt; · Client Bandwidth Throttle</span></div>
+      <div class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url" id="appUrl">192.168.0.1:8000 · Client Bandwidth Throttle</span></div>
       <div class="appui-body">
         <div class="offmsg" id="offmsg"><i class="fa-solid fa-warn"></i> <span id="offtxt">The app is not running. Press Start app to bring up its web page.</span></div>
         <div class="appui-live">
@@ -516,7 +516,7 @@ input.num.typed{box-shadow:0 0 0 3px var(--primary-tint);}
     <h2 class="section-title" id="galleryTitle">See it in the app</h2>
     <div class="shots-grid">
       <button class="shot-tile" type="button" data-shot="table">
-        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">router_ip:port · Client Bandwidth Throttle</span></span>
+        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">192.168.0.1:8000 · Client Bandwidth Throttle</span></span>
         <img class="wide" alt="The app's client table: hostname, IP, MAC, usage, rate, current limit, and a New limit box with a Set button for each client">
         <span class="shot-cap"><span><b>Client table</b>: each LAN client's usage, rate, and current limit, with a New limit box and Set button per row. This screenshot predates the Settings panel.</span><i class="fa-solid fa-expand" aria-hidden="true"></i></span>
       </button>
@@ -559,7 +559,7 @@ input.num.typed{box-shadow:0 0 0 3px var(--primary-tint);}
     </div>
     <ul class="setup-notes">
       <li>Set fields in Ericsson NetCloud Manager under the device or group's <b>SDK Data</b>, and restart the app after changing them. The default limit can also be saved from the app's Settings panel.</li>
-      <li>Open the web UI at <code>http://router_ip:&lt;port&gt;</code>. The port is in the app log at startup, usually 8000.</li>
+      <li>Open the web UI at <code>http://192.168.0.1:8000</code>. The port is in the app log at startup, usually 8000.</li>
       <li>If LAN clients time out, add a zone firewall forward from the Primary LAN Zone to the Router Zone. The page has no login, so anyone who can reach it can change limits; keep that forward to trusted networks.</li>
       <li>One number sets both upload and download. Limits match IPv4 clients by address.</li>
       <li>On start, the app turns QoS on and rebuilds its own limits. Other QoS queues and rules are kept.</li>
@@ -785,7 +785,7 @@ function renderControls(){
   dlBtn.setAttribute('aria-pressed',state.download?'true':'false');
   appui.classList.toggle('off',!state.web);
   $('offtxt').textContent=state.running?'The app is starting. Its web page comes up once limits are applied.':'The app is not running. Press Start app to bring up its web page.';
-  $('appUrl').textContent=(state.port!=null?'router_ip:'+state.port:'router_ip:<port>')+' · Client Bandwidth Throttle';
+  $('appUrl').textContent=(state.port!=null?'192.168.0.1:'+state.port:'192.168.0.1:8000')+' · Client Bandwidth Throttle';
   ctbody.querySelectorAll('button,input').forEach(e=>e.disabled=!state.web);
   defInput.disabled=defBtn.disabled=!state.web;
 }

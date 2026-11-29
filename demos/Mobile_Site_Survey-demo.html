@@ -575,7 +575,7 @@ h2.section-title{font-size:1.4rem;margin-bottom:1.1rem;text-align:center;}
     <h2 class="section-title" id="galleryTitle">See it in the app</h2>
     <div class="shots-grid gallery-one">
       <button class="shot-tile" type="button" data-shot="main">
-        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">router_ip:port · Mobile Site Survey</span></span>
+        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">192.168.0.1:8000 · Mobile Site Survey</span></span>
         <img alt="Mobile Site Survey web page: the control panel set to the iPerf3 engine with its test options, beside the survey results showing tests run, last test, total data used, and one result entry">
         <span class="shot-cap"><span>The control panel set to the <b>iPerf3</b> engine and its test options, beside the survey results: tests run, last test, total data used, and one result entry.</span><i class="fa-solid fa-expand" aria-hidden="true"></i></span>
       </button>
@@ -635,7 +635,7 @@ h2.section-title{font-size:1.4rem;margin-bottom:1.1rem;text-align:center;}
     </div>
     <ul class="setup-notes">
       <li>Change settings in the web UI and press <b>Save configuration</b>; they apply right away. If you edit the JSON in Ericsson NetCloud Manager under the device or group's <b>SDK Data</b> instead, restart the app, because it reads the value at startup.</li>
-      <li>Open the web UI at <code>http://router_ip:&lt;port&gt;</code>. The port is in the app log at startup.</li>
+      <li>Open the web UI at <code>http://192.168.0.1:8000</code>. The port is in the app log at startup.</li>
       <li>If LAN clients can't reach the page, add a zone firewall forward from the Primary LAN Zone to the Router Zone.</li>
       <li>You need a cellular modem with a GPS antenna and a GPS lock for distance-based tests. An iperf3 server is needed only for the iPerf3 engine. No speedtest binary or license is required.</li>
     </ul>

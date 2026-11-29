@@ -690,7 +690,7 @@ h2.section-title{font-size:1.4rem;margin-bottom:1.1rem;text-align:center;}
     <h2 class="section-title" id="galleryTitle">See it in the app</h2>
     <div class="shots-grid single">
       <button class="shot-tile" type="button" data-shot="complete">
-        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">router_ip:port · AutoInstall</span></span>
+        <span class="shot-chrome" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="url">192.168.0.1:8000 · AutoInstall</span></span>
         <img alt="AutoInstall panel after a finished run: signal meter for Internal SIM1 Carrier B 4G, the password field, Connect, Switch SIMs, and Start AutoInstall buttons, and a status panel reading WAN reprioritized by download speed with Carrier B at 175.1 Mbps and Carrier A at 90.2 Mbps">
         <span class="shot-cap"><span><b>Finished run</b>: WAN reprioritized by download speed, each SIM's carrier and result, the live signal meter, and Download Logs.</span><i class="fa-solid fa-expand" aria-hidden="true"></i></span>
       </button>
@@ -729,7 +729,7 @@ h2.section-title{font-size:1.4rem;margin-bottom:1.1rem;text-align:center;}
     </div>
     <ul class="setup-notes">
       <li>Set fields in Ericsson NetCloud Manager under the device or group's <b>SDK Data</b>, or on the router under System &gt; SDK Data. Restart the app after changing the web port.</li>
-      <li>Open the web UI at <code>http://router_ip:&lt;port&gt;</code>. The port is in the app log at startup.</li>
+      <li>Open the web UI at <code>http://192.168.0.1:8000</code>. The port is in the app log at startup.</li>
       <li>If LAN clients time out, add a zone firewall forward from the Primary LAN Zone to the Router Zone. Actions need the installer password, so keep that forward to trusted networks.</li>
       <li>Needs at least 2 SIMs and a working WAN. Dual-modem routers with up to 4 SIMs are supported.</li>
       <li>NetCloud Manager API keys (Certificate Management) are needed only for group mode or <code>custom1</code>/<code>custom2</code>.</li>
