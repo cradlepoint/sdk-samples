@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cockpit Dashboard</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%233a3a3a'/><rect x='7' y='18' width='4' height='7' rx='1' fill='%23fff'/><rect x='14' y='13' width='4' height='12' rx='1' fill='%23fff'/><rect x='21' y='8' width='4' height='17' rx='1' fill='%23fff'/></svg>">
+    <link rel="stylesheet" type="text/css" href="static/css/style.css" />
+    <link rel="stylesheet" type="text/css" href="static/css/cockpit.css" />
+    <link href="static/libs/font-awesome.min.css" rel="stylesheet">
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "./static/libs/three/three.module.min.js",
+            "three/addons/": "./static/libs/three/addons/"
+        }
+    }
+    </script>
+</head>
+<body class="cockpit-page">
+    <div class="app-container">
+        <header class="app-header">
+            <div class="header-content">
+                <div class="logo-section">
+                    <h1 id="app-title">Cockpit Dashboard</h1>
+                    <span class="app-version" id="app-version"></span>
+                </div>
+                <div class="header-actions">
+                    <button type="button" class="header-icon-btn" id="help-btn" title="Help">
+                        <i class="fas fa-question-circle"></i>
+                    </button>
+                    <button type="button" class="header-icon-btn" id="info-btn" title="Device Info">
+                        <i class="fas fa-info-circle"></i>
+                    </button>
+                    <button type="button" class="dark-mode-toggle" id="dark-mode-toggle" title="Toggle Dark Mode">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+        <main class="app-main">
+            <div class="content-area">
+                <div class="content-panel" id="content-panel">
+                    <section class="element-section active" id="homepage">
+                        <div id="cockpit">
+                            <div id="cockpit-boot">
+                                <div class="boot-box">
+                                    <div class="boot-title">POWERING UP</div>
+                                    <div class="boot-bar"><span></span></div>
+                                    <div class="boot-sub">cockpit systems online</div>
+                                </div>
+                            </div>
+                            <div id="cockpit-tip" role="status"></div>
+                            <div id="cockpit-link">TELEMETRY LINK LOST</div>
+                            <div id="cockpit-hint">Drag to look around &middot; Scroll to zoom &middot; Double-click a screen to zoom in, again or Esc to return &middot; Keys 1-0 jump to stations, G to the gunner station</div>
+                            <input type="text" id="cockpit-cli-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="300" aria-label="Router CLI command">
+
+                        </div>
+                    </section>
+                    <div class="toast-container" id="toast-container"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+    <!-- Help Modal -->
+    <div class="modal-overlay" id="help-modal">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h2><i class="fas fa-question-circle"></i> Help</h2>
+                <button type="button" class="modal-close" id="help-modal-close" title="Close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="help-modal-body">
+                <div class="modal-loading"><div class="spinner-circle"></div><p>Loading help...</p></div>
+            </div>
+        </div>
+    </div>
+    <!-- Info Modal -->
+    <div class="modal-overlay" id="info-modal">
+        <div class="modal-container modal-sm">
+            <div class="modal-header">
+                <h2><i class="fas fa-info-circle"></i> Device Info</h2>
+                <button type="button" class="modal-close" id="info-modal-close" title="Close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="info-modal-body">
+                <div class="modal-loading"><div class="spinner-circle"></div><p>Loading info...</p></div>
+            </div>
+        </div>
+    </div>
+    <script src="static/js/script.js"></script>
+    <script type="module" src="static/js/cockpit/main.js"></script>
+</body>
+</html>
