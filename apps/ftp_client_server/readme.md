@@ -1,3 +1,5 @@
+<img width="1476" height="851" alt="image" src="https://github.com/user-attachments/assets/b6582814-d84c-403c-a7cc-56fe6f08cbc6" />
+
 # ftp_client_server
 
 An FTP client, an FTP server and an optional TFTP server for your router, all managed from one web page. Copy files to and from other FTP servers, or share files from a USB drive plugged into the router (or the app's internal storage).
