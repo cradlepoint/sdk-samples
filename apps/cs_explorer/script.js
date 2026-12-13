@@ -8,6 +8,8 @@ class RouterDataBrowser {
         this.currentPath = '';
         this.currentData = null;
         this.expandedNodes = new Set();
+        this.loadingNodes = new Set();
+        this.forceFresh = false;
         this.treeData = null;
         this.isRawView = false;
         
@@ -198,7 +200,10 @@ class RouterDataBrowser {
         toggle.className = 'tree-toggle';
         
         if (item.type === 'folder') {
-            if (item.children) {
+            if (this.loadingNodes.has(item.path)) {
+                // Children are being fetched from the router
+                toggle.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            } else if (item.children) {
                 // Already loaded children
                 toggle.innerHTML = this.expandedNodes.has(item.path) ? '▼' : '▶';
             } else if (item.has_children) {
@@ -278,6 +283,12 @@ class RouterDataBrowser {
                 item.children.forEach(child => {
                     childrenDiv.appendChild(this.createTreeNode(child, level + 1));
                 });
+            } else if (this.loadingNodes.has(item.path)) {
+                const loading = document.createElement('div');
+                loading.className = 'text-muted';
+                loading.style.paddingLeft = `${(level + 1) * 1 + 1}rem`;
+                loading.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading…';
+                childrenDiv.appendChild(loading);
             }
             
             nodeDiv.appendChild(childrenDiv);
@@ -295,20 +306,44 @@ class RouterDataBrowser {
             // Expand
             this.expandedNodes.add(item.path);
             
-            // If this folder doesn't have loaded children yet, load them
-            if (item.type === 'folder' && !item.children && item.has_children) {
-                await this.loadFolderChildren(item);
+            // Show the folder as open right away (with a spinner if it
+            // still has to be fetched) instead of waiting on the router.
+            const needsLoad = item.type === 'folder' && !item.children && item.has_children;
+            if (needsLoad) {
+                this.loadingNodes.add(item.path);
             }
-            
             this.renderTree();
+
+            if (needsLoad) {
+                await this.loadFolderChildren(item);
+                this.renderTree();
+            }
         }
     }
 
     async loadFolderChildren(item) {
+        if (this.loadingNodes.has(item.path) && item._loading) {
+            return item._loading;  // a fetch for this folder is already running
+        }
+        this.loadingNodes.add(item.path);
+        item._loading = this._fetchFolderChildren(item);
         try {
-            this.showLoading();
-            const response = await this.apiCall('/api/tree', { path: item.path });
+            await item._loading;
+        } finally {
+            item._loading = null;
+            this.loadingNodes.delete(item.path);
+        }
+    }
+
+    async _fetchFolderChildren(item) {
+        try {
+            const params = { path: item.path };
+            if (this.forceFresh) params.fresh = 1;
+            const response = await this.apiCall('/api/tree', params);
             
+            if (response.error) {
+                throw new Error(response.error);
+            }
             if (response.tree) {
                 // Add children to the item
                 item.children = response.tree;
@@ -317,9 +352,8 @@ class RouterDataBrowser {
                 this.updateTreeItemInPlace(item);
             }
         } catch (error) {
+            this.expandedNodes.delete(item.path);
             this.showError('Failed to load folder contents: ' + error.message);
-        } finally {
-            this.hideLoading();
         }
     }
 
@@ -350,13 +384,15 @@ class RouterDataBrowser {
         });
         event.currentTarget.classList.add('selected');
 
+        // Expand/collapse folders first so the click responds immediately.
+        // The children fetch warms the server cache, so the data load below
+        // reuses it instead of reading the whole subtree from the router again.
+        if (item.type === 'folder') {
+            await this.toggleNode(item);
+        }
+
         // Load and display data for both files and folders
         await this.loadFileData(item.path);
-        
-        // Also expand/collapse folders when clicked
-        if (item.type === 'folder') {
-            this.toggleNode(item);
-        }
     }
 
     async loadFileData(path) {
@@ -676,6 +712,9 @@ class RouterDataBrowser {
     }
 
     async refreshTree() {
+        // Bypass the server's short-lived cache for folders opened after a refresh
+        this.forceFresh = true;
+        setTimeout(() => { this.forceFresh = false; }, 5000);
         await this.loadInitialTree();
     }
 

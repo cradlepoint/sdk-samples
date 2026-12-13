@@ -6,11 +6,51 @@ Visualizes JSON data from the CP library as a hierarchical folder/file structure
 
 import json
 import os
+import threading
 import time
 from http.server import SimpleHTTPRequestHandler
 from http import HTTPStatus
 from urllib.parse import parse_qs, urlparse
 import cp
+
+# cp.py waits only 2 s for the config store to start answering. The full
+# 'status' tree (~650 KB) takes longer than that to serialize, so cp.get()
+# times out and returns None. This app's job is reading big subtrees, so give
+# the config store more time. (Raised here at runtime; cp.py itself is untouched.)
+cp._RECV_TIMEOUT = 20.0
+
+_CACHE_TTL = 20      # seconds a fetched subtree is reused
+_CACHE_MAX = 6       # keep only a few subtrees; status can be several hundred KB
+_cache = {}          # path -> (timestamp, data)
+_cache_lock = threading.Lock()
+
+
+def cached_get(path, max_age=_CACHE_TTL):
+    """cp.get() with a short-lived cache.
+
+    Clicking a folder asks for the same (possibly huge) subtree twice: once to
+    list its children and once to display its data. The cache makes that one
+    router read instead of two. max_age=0 forces a fresh read.
+    """
+    now = time.time()
+    with _cache_lock:
+        hit = _cache.get(path)
+        if hit and max_age and now - hit[0] < max_age:
+            return hit[1]
+    started = time.time()
+    data = cp.get(path)
+    elapsed = time.time() - started
+    if elapsed > 1:
+        cp.log(f'Read {path} in {elapsed:.1f}s')
+    if data is None:
+        return None  # never cache a failed/timed-out read
+    with _cache_lock:
+        _cache[path] = (time.time(), data)
+        while len(_cache) > _CACHE_MAX:
+            oldest = min(_cache, key=lambda k: _cache[k][0])
+            del _cache[oldest]
+    return data
+
 
 class RouterDataHandler(SimpleHTTPRequestHandler):
     """Custom HTTP handler for serving the router data browser interface."""
@@ -43,7 +83,8 @@ class RouterDataHandler(SimpleHTTPRequestHandler):
             path = params.get('path', [''])[0]
             
             # Get tree structure for the requested path
-            tree_data = get_tree_structure(path)
+            fresh = params.get('fresh', [''])[0] == '1'
+            tree_data = get_tree_structure(path, max_age=0 if fresh else _CACHE_TTL)
             
             self.send_json_response(tree_data)
         except Exception as e:
@@ -60,7 +101,9 @@ class RouterDataHandler(SimpleHTTPRequestHandler):
                 return
             
             # Get actual data from the router
-            data = cp.get(path)
+            # Short max_age: only dedupes the tree+data pair from one click,
+            # so re-clicking an item still shows live values.
+            data = cached_get(path, max_age=5)
             
             response = {
                 'path': path,
@@ -151,7 +194,7 @@ class RouterDataHandler(SimpleHTTPRequestHandler):
         self.wfile.write(bytes(json.dumps(error_data), 'utf-8'))
 
 
-def get_tree_structure(base_path=''):
+def get_tree_structure(base_path='', max_age=_CACHE_TTL):
     """
     Get the tree structure by calling cp.get() on the specified path.
     
@@ -175,7 +218,7 @@ def get_tree_structure(base_path=''):
             return {'tree': tree_items, 'path': ''}
         
         # Get data from router using cp.get()
-        data = cp.get(base_path)
+        data = cached_get(base_path, max_age=max_age)
         
         if data is None:
             return {'error': f'No data found at path: {base_path}'}
