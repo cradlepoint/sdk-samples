@@ -1,4 +1,5 @@
-# Failover Modem Reset
+<img width="1193" height="769" alt="image" src="https://github.com/user-attachments/assets/870e6eb6-4c95-441f-a68b-5dbb6ab1cc64" />
+
 Monitors all modem SIM slots and detects failover from sim1 to sim2. Logs all SIM status changes, sends an NCM alert on failover detection, and resets the sim2 device after failover. Supports multiple modems with independent failover tracking per port. Configuration changes via appdata are picked up automatically without restarting the app.
 
 ## Why Use This App
