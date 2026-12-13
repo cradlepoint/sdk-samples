@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Failover Modem Reset</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%233a3a3a'/><rect x='7' y='18' width='4' height='7' rx='1' fill='%23fff'/><rect x='14' y='13' width='4' height='12' rx='1' fill='%23fff'/><rect x='21' y='8' width='4' height='17' rx='1' fill='%23fff'/></svg>">
+    <link rel="stylesheet" type="text/css" href="static/css/style.css" />
+    <link href="static/libs/font-awesome.min.css" rel="stylesheet">
+    <style>
+        .fmr-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        .fmr-table th, .fmr-table td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--border-color); }
+        .fmr-table th { color: var(--text-secondary); font-weight: 600; }
+        .fmr-empty { color: var(--text-secondary); font-style: italic; }
+        .fmr-events { overflow-y: auto; font-family: monospace; font-size: 0.82rem; }
+        .fmr-events div { padding: 0.25rem 0; border-bottom: 1px solid var(--border-color); }
+        .fmr-events span { color: var(--text-secondary); margin-right: 0.5rem; }
+        .fmr-meta { color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.5rem; }
+        .fmr-error { color: #dc2626; margin-top: 0.5rem; }
+        .fmr-radio { display: flex; gap: 1.5rem; margin-bottom: 1rem; }
+        .fmr-radio label { display: flex; align-items: center; gap: 0.4rem; cursor: pointer; }
+        .fmr-form { max-width: none; }
+        .content-area { margin-left: 0 !important; padding: 1rem !important; }
+        .content-panel { max-width: 980px; margin: 0 auto; }
+        .app-header { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+        .logo-section { flex-direction: row; align-items: baseline; gap: 0.6rem; }
+        .fmr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: stretch; }
+        .fmr-grid .element-example { margin: 0; padding: 0.9rem 1rem; display: flex; flex-direction: column; min-width: 0; }
+        .fmr-card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; }
+        .fmr-card-head h3 { margin: 0; }
+        .fmr-radio { margin-bottom: 0.6rem; gap: 1.2rem; }
+        .fmr-hint { color: var(--text-secondary); font-size: 0.82rem; margin: 0.6rem 0 0; }
+        .fmr-events { max-height: 150px; }
+        .fmr-table th, .fmr-table td { padding: 0.35rem 0.5rem; }
+        @media (max-width: 760px) { .fmr-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <div class="header-content">
+                <div class="logo-section">
+                    <h1 id="app-title">Failover Modem Reset</h1>
+                    <span class="app-version" id="app-version"></span>
+                </div>
+                <div class="header-actions">
+                    <button type="button" class="header-icon-btn" id="help-btn" title="Help">
+                        <i class="fas fa-question-circle"></i>
+                    </button>
+                    <button type="button" class="dark-mode-toggle" id="dark-mode-toggle" title="Toggle Dark Mode">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="app-main">
+
+            <div class="content-area">
+                <div class="content-panel" id="content-panel">
+                    <section class="element-section active" id="homepage">
+                        <div class="fmr-grid">
+                            <div class="element-example">
+                                <div class="fmr-card-head"><h3>Modems</h3></div>
+                                <div id="devices"><p class="fmr-empty">Loading...</p></div>
+                                <p class="fmr-meta" id="poll-meta"></p>
+                                <p class="fmr-error" id="poll-error"></p>
+                            </div>
+                            <div class="element-example">
+                                <div class="fmr-card-head">
+                                    <h3>Configuration</h3>
+                                    <button type="submit" form="config-form" class="btn btn-primary" id="save-btn"><i class="fas fa-save"></i> Save</button>
+                                </div>
+                                <form class="fmr-form" id="config-form">
+                                    <div class="fmr-radio">
+                                        <label><input type="radio" name="mode" value="hour" id="mode-hour"> Reset at an hour</label>
+                                        <label><input type="radio" name="mode" value="timer" id="mode-timer"> Reset after a delay</label>
+                                    </div>
+                                    <div class="form-field" id="hour-field">
+                                        <label for="reboot-hour">Reboot hour (0-23, router local time)</label>
+                                        <input type="number" class="form-input" id="reboot-hour" min="0" max="23" step="1" placeholder="2">
+                                    </div>
+                                    <div class="form-field" id="timer-field">
+                                        <label for="reboot-timer">Minutes after sim2 connects</label>
+                                        <input type="number" class="form-input" id="reboot-timer" min="1" step="1" placeholder="30">
+                                    </div>
+                                </form>
+                                <p class="fmr-hint">After a failover to sim2, that modem is reset on this schedule. Saving restarts the app briefly.</p>
+                            </div>
+                            <div class="element-example">
+                                <div class="fmr-card-head"><h3>Pending Resets</h3></div>
+                                <div id="pending"><p class="fmr-empty">Loading...</p></div>
+                            </div>
+                            <div class="element-example">
+                                <div class="fmr-card-head"><h3>Recent Events</h3></div>
+                                <div class="fmr-events" id="events"></div>
+                            </div>
+                        </div>
+                    </section>
+                    </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Help Modal -->
+    <div class="modal-overlay" id="help-modal">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h2><i class="fas fa-question-circle"></i> Help</h2>
+                <button type="button" class="modal-close" id="help-modal-close" title="Close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="help-modal-body">
+                <div class="modal-loading"><div class="spinner-circle"></div><p>Loading help...</p></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="static/js/script.js"></script>
+    <script>
+    (function () {
+        function esc(s) {
+            var d = document.createElement('div');
+            d.textContent = (s === null || s === undefined) ? '' : String(s);
+            return d.innerHTML;
+        }
+        function fmtDur(sec) {
+            if (sec === null || sec === undefined) return '';
+            var m = Math.floor(sec / 60), s = sec % 60;
+            if (m >= 60) return Math.floor(m / 60) + 'h ' + (m % 60) + 'm';
+            return m + 'm ' + s + 's';
+        }
+        function toast(msg, type) {
+            if (window.webAppTemplate) window.webAppTemplate.showToast(msg, type || 'info', 4000);
+        }
+
+        var formDirty = false;
+        var formLoaded = false;
+
+        function setMode(mode) {
+            document.getElementById('mode-' + mode).checked = true;
+            document.getElementById('hour-field').style.display = mode === 'hour' ? '' : 'none';
+            document.getElementById('timer-field').style.display = mode === 'timer' ? '' : 'none';
+        }
+
+        function render(d) {
+            var dev = d.devices || [];
+            document.getElementById('devices').innerHTML = dev.length ?
+                '<table class="fmr-table"><tr><th>SIM</th><th>Port</th><th>Carrier</th><th>Signal</th><th>Status</th></tr>' +
+                dev.map(function (x) {
+                    var cls = x.summary === 'connected' ? 'status-indicator-success' : 'status-indicator-warning';
+                    return '<tr><td>' + esc(x.sim) + '</td><td>' + esc(x.port) +
+                        '</td><td>' + esc(x.carrier) + '</td><td>' + esc(x.signal) +
+                        '</td><td>' + esc(x.summary) + '</td></tr>';
+                }).join('') + '</table>' :
+                '<p class="fmr-empty">No modems with a SIM found.</p>';
+
+            var p = d.pending || [];
+            document.getElementById('pending').innerHTML = p.length ?
+                '<table class="fmr-table"><tr><th>Port</th><th>On sim2 for</th><th>Reset</th></tr>' +
+                p.map(function (x) {
+                    var when = x.reset_in !== undefined ? 'in ' + fmtDur(x.reset_in) : 'at ' + esc(x.reset_at);
+                    return '<tr><td>' + esc(x.port) + '</td><td>' + fmtDur(x.failover_ago) + '</td><td>' + when + '</td></tr>';
+                }).join('') + '</table>' :
+                '<p class="fmr-empty">No failover pending. All ports are on their primary SIM or already reset.</p>';
+
+            document.getElementById('poll-meta').textContent =
+                'Router time ' + d.router_time + (d.last_poll_ago !== null ? ' · last poll ' + d.last_poll_ago + 's ago' : '');
+            document.getElementById('poll-error').textContent = d.last_error ? 'Error: ' + d.last_error : '';
+
+            document.getElementById('events').innerHTML = (d.events || []).length ?
+                d.events.map(function (e) { return '<div><span>' + esc(e.time) + '</span>' + esc(e.message) + '</div>'; }).join('') :
+                '<p class="fmr-empty">No events yet.</p>';
+
+            if (!formLoaded || !formDirty) {
+                var c = d.config;
+                setMode(c.mode);
+                document.getElementById('reboot-hour').value = c.reboot_hour;
+                document.getElementById('reboot-timer').value = c.reboot_timer;
+                formLoaded = true;
+            }
+            var v = document.getElementById('app-version');
+            if (v) v.textContent = 'v' + d.app_version;
+        }
+
+        function refresh() {
+            fetch('api/status').then(function (r) { return r.json(); }).then(render).catch(function () {
+                document.getElementById('poll-error').textContent = 'Cannot reach the app (it may be restarting).';
+            });
+        }
+
+        document.getElementById('config-form').addEventListener('input', function () { formDirty = true; });
+        document.getElementById('config-form').addEventListener('change', function (e) {
+            if (e.target.name === 'mode') setMode(e.target.value);
+        });
+
+        document.getElementById('config-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var mode = document.querySelector('input[name="mode"]:checked').value;
+            // Only the active mode's field is saved; the other is cleared so it cannot override.
+            var body = {
+                reboot_hour: mode === 'hour' ? document.getElementById('reboot-hour').value : '',
+                reboot_timer: mode === 'timer' ? document.getElementById('reboot-timer').value : ''
+            };
+            if (mode === 'timer' && body.reboot_timer === '') {
+                toast('Enter the number of minutes', 'error');
+                return;
+            }
+            fetch('api/config', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(body)
+            }).then(function (r) { return r.json(); }).then(function (res) {
+                if (res.ok) {
+                    formDirty = false;
+                    toast('Configuration saved', 'success');
+                    refresh();
+                } else {
+                    toast(res.error || 'Save failed', 'error');
+                }
+            }).catch(function () { toast('Save failed', 'error'); });
+        });
+
+        refresh();
+        setInterval(refresh, 3000);
+    })();
+    </script>
+</body>
+</html>
