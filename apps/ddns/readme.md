@@ -1,4 +1,5 @@
-# ddns
+<img width="1149" height="613" alt="image" src="https://github.com/user-attachments/assets/c703275c-9bed-485c-8eb8-745382940c48" />
+
 Automatically updates a Dynamic DNS (DDNS) record with the IP address of the WAN device you choose.
 
 NCOS's built-in DDNS only supports the primary WAN device. This app lets you select which WAN device is used, so you can keep a hostname pointed at a secondary WAN (for example a cellular modem while Ethernet is primary).
