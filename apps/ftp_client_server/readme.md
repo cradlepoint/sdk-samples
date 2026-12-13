@@ -31,7 +31,7 @@ LAN clients can only reach the router if the firewall allows it. Add a zone forw
 | FTP port | Port the FTP server listens on (1024-65535). Default 2121. |
 | Passive ports | Optional range such as `60000-60010` for FTP data connections. Set it if you need to open specific ports in a firewall. |
 | Allow anonymous | Lets anyone log in as `anonymous` with read-only access. Off by default. |
-| Start automatically | Whether the FTP server starts when the app starts. The Start and Stop button on the Status page works until the app restarts. |
+| Start automatically | Whether the FTP server starts when the app starts. The Start and Stop button on the FTP Server page works until the app restarts. |
 | Keep free | Storage space (MB) that uploads and downloads must leave free. Default 20. |
 | Web page login | Optional username and password for the web page and file downloads. It does not affect FTP logins. |
 
