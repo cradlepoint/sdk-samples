@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FTP Client</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%233a3a3a'/><path d='M16 7v13M10 14l6-7 6 7' stroke='%23fff' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/><rect x='8' y='23' width='16' height='3' rx='1' fill='%23fff'/></svg>">
+    <link rel="stylesheet" type="text/css" href="static/css/style.css" />
+    <link href="static/libs/font-awesome.min.css" rel="stylesheet">
+    <style>
+        .fc-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
+        .fc-toolbar .spacer { flex: 1; }
+        .fc-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; color: var(--text-secondary); font-size: 0.9rem; min-width: 0; }
+        .fc-crumbs a { color: var(--primary-color); text-decoration: none; cursor: pointer; padding: 0.15rem 0.3rem; border-radius: var(--radius-sm); }
+        .fc-crumbs a:hover { text-decoration: underline; }
+        .fc-crumbs .current { color: var(--text-primary); font-weight: 600; padding: 0.15rem 0.3rem; }
+        .btn-sm { padding: 0.35rem 0.7rem; font-size: 0.8rem; }
+        .fc-table-wrap { overflow-x: auto; border: 1px solid var(--border-color); border-radius: var(--radius-md); }
+        .fc-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; color: var(--text-primary); }
+        .fc-table th, .fc-table td { padding: 0.55rem 0.75rem; text-align: left; border-bottom: 1px solid var(--border-color); white-space: nowrap; }
+        .fc-table th { color: var(--text-secondary); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; }
+        .fc-table tr:last-child td { border-bottom: none; }
+        .fc-table td.name { white-space: normal; word-break: break-all; width: 100%; }
+        .fc-table td.num, .fc-table th.num { text-align: right; }
+        .fc-table td.actions { text-align: right; }
+        .fc-table td.actions .btn { margin-left: 0.25rem; }
+        .fc-name { display: inline-flex; align-items: center; gap: 0.5rem; color: inherit; text-decoration: none; }
+        .fc-name i { color: var(--text-light); width: 1.1rem; text-align: center; }
+        .fc-name i.fa-folder { color: var(--warning-color); }
+        a.fc-name.dir { cursor: pointer; font-weight: 500; }
+        a.fc-name.dir:hover { text-decoration: underline; }
+        .fc-empty { padding: 2rem; text-align: center; color: var(--text-secondary); }
+        .fc-drop { position: relative; }
+        .fc-drop.dragging .fc-table-wrap { outline: 2px dashed var(--primary-color); outline-offset: 2px; }
+        .fc-drop.dragging::after { content: 'Drop files to upload'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 600; color: var(--primary-color); background: rgba(79, 70, 229, 0.08); border-radius: var(--radius-md); pointer-events: none; }
+        .fc-hint { margin-top: 1rem; font-size: 0.8rem; color: var(--text-secondary); }
+        .fc-hint code { word-break: break-all; }
+        .fc-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 1rem; }
+        .fc-checks { display: flex; flex-wrap: wrap; gap: 1.25rem; margin: 0.25rem 0 1rem; }
+        .fc-checks label { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.875rem; color: var(--text-primary); cursor: pointer; }
+        .fc-meter { margin-bottom: 1rem; }
+        .fc-uploads { margin-bottom: 1rem; display: grid; gap: 0.5rem; }
+        .fc-uploads .row { font-size: 0.8rem; color: var(--text-primary); }
+        .fc-uploads .row .meta { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 0.25rem; }
+        .fc-status { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: var(--text-secondary); }
+        .fc-status.ok { color: var(--success-color); }
+        .fc-status.err { color: var(--danger-color); }
+        .fc-job-bar { min-width: 140px; }
+        .fc-msg { margin: 0.5rem 0 1rem; font-size: 0.85rem; color: var(--danger-color); min-height: 1.1rem; }
+        .fc-nav-badge { margin-left: auto; font-size: 0.7rem; background: var(--primary-color); color: #fff; border-radius: 999px; padding: 0 0.45rem; display: none; }
+        [data-theme="dark"] .form-input { background: var(--dark-surface); color: var(--text-primary); }
+        [data-theme="dark"] .fc-drop.dragging::after { background: rgba(129, 140, 248, 0.12); }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <div class="header-content">
+                <div class="logo-section">
+                    <h1 id="app-title">FTP Client</h1>
+                    <span class="app-version" id="app-version"></span>
+                </div>
+                <div class="header-actions">
+                    <button type="button" class="header-icon-btn" id="help-btn" title="Help">
+                        <i class="fas fa-question-circle"></i>
+                    </button>
+                    <button type="button" class="header-icon-btn" id="info-btn" title="Device Info">
+                        <i class="fas fa-info-circle"></i>
+                    </button>
+                    <button type="button" class="dark-mode-toggle" id="dark-mode-toggle" title="Toggle Dark Mode">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="app-main">
+            <aside class="sidebar" id="app-sidebar">
+                <div class="sidebar-header">
+                    <h2><a href="#" id="homepage-link" style="color: inherit; text-decoration: none; display: flex; align-items: center; gap: 0.5rem;"><i class="fas fa-hdd"></i> <span class="sidebar-label">Router Files</span></a></h2>
+                    <button type="button" class="sidebar-toggle" id="sidebar-toggle" title="Toggle Sidebar">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                </div>
+                <nav class="sidebar-nav">
+                    <ul class="nav-list" id="nav-list">
+                        <li><a href="#ftp" class="nav-item" data-element="ftp"><i class="fas fa-server"></i> FTP Server</a></li>
+                        <li><a href="#transfers" class="nav-item" data-element="transfers"><i class="fas fa-exchange-alt"></i> Transfers <span class="fc-nav-badge" id="jobs-badge">0</span></a></li>
+                    </ul>
+                </nav>
+            </aside>
+
+            <div class="content-area">
+                <div class="content-panel" id="content-panel">
+
+                    <!-- Router Files (landing section must be id="homepage") -->
+                    <section class="element-section active" id="homepage">
+                        <h2 class="section-title">Router Files</h2>
+                        <div class="element-example">
+                            <div class="fc-meter progress-bar-container">
+                                <div class="progress-label">
+                                    <span id="lf-space-text">Storage</span>
+                                    <span id="lf-space-pct"></span>
+                                </div>
+                                <div class="progress-bar"><div class="progress-fill" id="lf-space-fill" style="width: 0%;"></div></div>
+                            </div>
+
+                            <div class="fc-toolbar">
+                                <div class="fc-crumbs" id="lf-crumbs"></div>
+                                <span class="spacer"></span>
+                                <input type="file" id="lf-input" multiple hidden>
+                                <button type="button" class="btn btn-primary" id="lf-upload"><i class="fas fa-upload"></i> Upload</button>
+                                <button type="button" class="btn btn-secondary" id="lf-mkdir"><i class="fas fa-folder-plus"></i> New folder</button>
+                                <button type="button" class="btn btn-secondary" id="lf-refresh" title="Refresh"><i class="fas fa-sync-alt"></i></button>
+                            </div>
+
+                            <div class="fc-uploads" id="lf-uploads"></div>
+
+                            <div class="fc-drop" id="lf-drop">
+                                <div class="fc-table-wrap">
+                                    <table class="fc-table">
+                                        <thead><tr><th>Name</th><th class="num">Size</th><th>Modified</th><th></th></tr></thead>
+                                        <tbody id="lf-body"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <p class="fc-hint">From any computer: <code id="lf-curl"></code></p>
+                        </div>
+                    </section>
+
+                    <!-- FTP Server -->
+                    <section class="element-section" id="ftp">
+                        <h2 class="section-title">FTP Server</h2>
+                        <div class="element-example" id="ftp-connect-card">
+                            <div class="fc-form">
+                                <div class="form-field">
+                                    <label for="ftp-profile">Saved server</label>
+                                    <select class="form-select" id="ftp-profile"><option value="">New connection</option></select>
+                                </div>
+                                <div class="form-field">
+                                    <label for="ftp-host">Server address</label>
+                                    <input type="text" class="form-input" id="ftp-host" placeholder="ftp.example.com" autocomplete="off" spellcheck="false">
+                                </div>
+                                <div class="form-field">
+                                    <label for="ftp-port">Port</label>
+                                    <input type="number" class="form-input" id="ftp-port" value="21" min="1" max="65535">
+                                </div>
+                                <div class="form-field">
+                                    <label for="ftp-user">Username</label>
+                                    <input type="text" class="form-input" id="ftp-user" placeholder="anonymous" autocomplete="off" spellcheck="false">
+                                </div>
+                                <div class="form-field">
+                                    <label for="ftp-pass">Password</label>
+                                    <input type="password" class="form-input" id="ftp-pass" autocomplete="new-password">
+                                </div>
+                            </div>
+                            <div class="fc-checks">
+                                <label><input type="checkbox" id="ftp-tls"> Use FTPS (explicit TLS)</label>
+                                <label><input type="checkbox" id="ftp-verify" checked> Verify certificate</label>
+                                <label><input type="checkbox" id="ftp-passive" checked> Passive mode</label>
+                            </div>
+                            <div class="fc-toolbar">
+                                <button type="button" class="btn btn-primary" id="ftp-connect"><i class="fas fa-plug"></i> Connect</button>
+                                <button type="button" class="btn btn-secondary" id="ftp-save"><i class="fas fa-save"></i> Save server</button>
+                                <button type="button" class="btn btn-danger" id="ftp-forget" style="display:none;"><i class="fas fa-trash"></i> Delete saved</button>
+                                <button type="button" class="btn btn-secondary" id="ftp-disconnect" style="display:none;"><i class="fas fa-unlink"></i> Disconnect</button>
+                            </div>
+                            <div class="fc-msg" id="ftp-msg" role="status"></div>
+                            <p class="fc-hint">Saved servers (including the password) are stored in the router's SDK appdata. Saving restarts this app for a few seconds.</p>
+                        </div>
+
+                        <div class="element-example" id="ftp-browser" style="display:none; margin-top: 1.5rem;">
+                            <div class="fc-toolbar">
+                                <div class="fc-crumbs" id="rf-crumbs"></div>
+                                <span class="spacer"></span>
+                                <button type="button" class="btn btn-secondary" id="rf-mkdir"><i class="fas fa-folder-plus"></i> New folder</button>
+                                <button type="button" class="btn btn-secondary" id="rf-refresh" title="Refresh"><i class="fas fa-sync-alt"></i></button>
+                            </div>
+                            <div class="fc-table-wrap">
+                                <table class="fc-table">
+                                    <thead><tr><th>Name</th><th class="num">Size</th><th>Modified</th><th></th></tr></thead>
+                                    <tbody id="rf-body"></tbody>
+                                </table>
+                            </div>
+                            <p class="fc-hint">Download saves into the Router Files folder you last viewed (<code id="rf-dest">/</code>). Use Send in Router Files to upload into the folder shown above.</p>
+                        </div>
+                    </section>
+
+                    <!-- Transfers -->
+                    <section class="element-section" id="transfers">
+                        <h2 class="section-title">Transfers</h2>
+                        <div class="element-example">
+                            <div class="fc-toolbar">
+                                <span class="fc-status" id="jobs-summary">No transfers yet</span>
+                                <span class="spacer"></span>
+                                <button type="button" class="btn btn-secondary" id="jobs-clear"><i class="fas fa-broom"></i> Clear finished</button>
+                            </div>
+                            <div class="fc-table-wrap">
+                                <table class="fc-table">
+                                    <thead><tr><th>File</th><th>Direction</th><th>Progress</th><th>Status</th><th></th></tr></thead>
+                                    <tbody id="jobs-body"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
+
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Help Modal -->
+    <div class="modal-overlay" id="help-modal">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h2><i class="fas fa-question-circle"></i> Help</h2>
+                <button type="button" class="modal-close" id="help-modal-close" title="Close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="help-modal-body">
+                <div class="modal-loading"><div class="spinner-circle"></div><p>Loading help...</p></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Info Modal -->
+    <div class="modal-overlay" id="info-modal">
+        <div class="modal-container modal-sm">
+            <div class="modal-header">
+                <h2><i class="fas fa-info-circle"></i> Device Info</h2>
+                <button type="button" class="modal-close" id="info-modal-close" title="Close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="info-modal-body">
+                <div class="modal-loading"><div class="spinner-circle"></div><p>Loading info...</p></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="static/js/script.js"></script>
+    <script src="static/js/ftp_app.js"></script>
+</body>
+</html>

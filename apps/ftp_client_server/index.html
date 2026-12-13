@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FTP Client and Server</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%233a3a3a'/><rect x='7' y='18' width='4' height='7' rx='1' fill='%23fff'/><rect x='14' y='13' width='4' height='12' rx='1' fill='%23fff'/><rect x='21' y='8' width='4' height='17' rx='1' fill='%23fff'/></svg>">
+    <link rel="stylesheet" type="text/css" href="static/css/style.css" />
+    <link href="static/libs/font-awesome.min.css" rel="stylesheet">
+    <style>
+        .app-header .header-content { padding: 0.5rem 1.25rem; }
+        .app-header h1 { font-size: 1.35rem; margin: 0; }
+        .app-header .app-version { font-size: 0.7rem; }
+        .app-header .logo-section { flex-direction: row; align-items: baseline; gap: 0.5rem; }
+        .content-area { padding: 1rem; }
+        .content-panel { max-width: 1100px; margin: 0 auto; }
+        .ftp-grid { display: grid; gap: 1rem; grid-template-columns: 1fr; align-items: start; }
+        .ftp-crumbs { font-size: 0.85rem; margin-bottom: 0.5rem; word-break: break-all; }
+        .ftp-crumbs a { cursor: pointer; color: var(--primary-color); }
+        .ftp-upload { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+        .ftp-upload progress { width: 10rem; }
+        .ftp-link { cursor: pointer; color: var(--primary-color); background: none; border: none; padding: 0; font: inherit; }
+                .ftp-card { padding: 0.9rem 1.1rem; margin: 0; }
+        .ftp-card:hover { transform: none; }
+        .ftp-card.wide { grid-column: 1 / -1; }
+        .ftp-card h3 { margin: 0; font-size: 1rem; }
+        .ftp-card-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem; }
+        .ftp-kv { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 0.9rem; margin: 0; font-size: 0.85rem; }
+        .ftp-kv dt { color: var(--text-secondary); }
+        .ftp-kv dd { margin: 0; word-break: break-word; }
+        .ftp-form { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 0.9rem; }
+        .ftp-field { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.8rem; min-width: 0; }
+        .ftp-field.wide { grid-column: 1 / -1; }
+        .ftp-field label { margin: 0; }
+        .ftp-field input[type="text"], .ftp-field input[type="password"], .ftp-field input[type="number"], .ftp-field select {
+            width: 100%; box-sizing: border-box; padding: 0.3rem 0.5rem; height: 2.1rem; font-size: 0.85rem;
+        }
+        .ftp-note { color: var(--text-secondary); font-size: 0.75rem; margin: 0; }
+        .ftp-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+        .ftp-table th, .ftp-table td { text-align: left; padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--border-color, rgba(128,128,128,0.3)); }
+        .ftp-table th { color: var(--text-secondary); font-weight: 600; }
+        .ftp-table td.actions { text-align: right; white-space: nowrap; }
+        .ftp-empty { color: var(--text-secondary); font-size: 0.82rem; padding: 0.4rem 0; }
+        .ftp-badge { display: inline-block; padding: 0.05rem 0.5rem; border-radius: 999px; font-size: 0.72rem; border: 1px solid var(--border-color, rgba(128,128,128,0.4)); }
+        .ftp-state { font-weight: 600; }
+        .ftp-state.ok { color: var(--success-color); }
+        .ftp-state.bad { color: var(--danger-color); }
+        .ftp-state.wait { color: var(--warning-color); }
+        .ftp-err { color: var(--danger-color); font-size: 0.82rem; margin: 0.4rem 0 0; }
+        .ftp-bar { height: 0.5rem; border-radius: 999px; background: var(--border-color, rgba(128,128,128,0.3)); overflow: hidden; margin-top: 0.2rem; }
+        .ftp-bar > div { height: 100%; background: var(--primary-color); }
+        .ftp-events { list-style: none; margin: 0; padding: 0; font-size: 0.82rem; max-height: 14rem; overflow-y: auto; }
+        .ftp-events li { padding: 0.25rem 0; border-bottom: 1px solid var(--border-color, rgba(128,128,128,0.3)); display: flex; gap: 0.6rem; }
+        .ftp-events .ago { color: var(--text-secondary); min-width: 4.5rem; }
+        .ftp-events .warn { color: var(--warning-color); }
+        .check-row { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; }
+        .ftp-card .btn { padding: 0.3rem 0.9rem; font-size: 0.82rem; }
+        .ftp-card .btn.btn-sm { padding: 0.15rem 0.6rem; font-size: 0.75rem; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <div class="header-content">
+                <div class="logo-section">
+                    <h1 id="app-title">FTP Client and Server</h1>
+                    <span class="app-version" id="app-version"></span>
+                </div>
+                <div class="header-actions">
+                    <button type="button" class="header-icon-btn" id="help-btn" title="Help">
+                        <i class="fas fa-question-circle"></i>
+                    </button>
+                    <button type="button" class="header-icon-btn" id="info-btn" title="Device Info">
+                        <i class="fas fa-info-circle"></i>
+                    </button>
+                    <button type="button" class="dark-mode-toggle" id="dark-mode-toggle" title="Toggle Dark Mode">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="app-main">
+            <aside class="sidebar" id="app-sidebar">
+                <div class="sidebar-header">
+                    <h2><i class="fas fa-bars"></i> <span class="sidebar-label">Menu</span></h2>
+                    <button type="button" class="sidebar-toggle" id="sidebar-toggle" title="Toggle Sidebar">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                </div>
+                <nav class="sidebar-nav">
+                    <ul class="nav-list" id="nav-list">
+                        <li><a href="#homepage" class="nav-item active" data-element="homepage"><i class="fas fa-tachometer-alt"></i> Status</a></li>
+                        <li><a href="#files" class="nav-item" data-element="files"><i class="fas fa-folder-open"></i> Files</a></li>
+                        <li><a href="#users" class="nav-item" data-element="users"><i class="fas fa-users"></i> Users</a></li>
+                        <li><a href="#settings" class="nav-item" data-element="settings"><i class="fas fa-sliders-h"></i> Settings</a></li>
+                        <li><a href="#client" class="nav-item" data-element="client"><i class="fas fa-exchange-alt"></i> FTP Client</a></li>
+                        <li><a href="#usb" class="nav-item" data-element="usb"><i class="fas fa-hdd"></i> USB Storage</a></li>
+                    </ul>
+                </nav>
+            </aside>
+
+            <div class="content-area">
+                <div class="content-panel" id="content-panel">
+                    <section class="element-section active" id="homepage">
+                        <h2 class="section-title">Status</h2>
+                        <div class="ftp-grid">
+                            <div class="element-example ftp-card" id="status-card">
+                                <div class="ftp-card-head"><h3>Status</h3><button type="button" class="btn btn-secondary" id="server-toggle"><i class="fas fa-power-off"></i> <span>Stop</span></button></div>
+                                <dl class="ftp-kv">
+                                    <dt>Server</dt><dd><span class="ftp-state wait" id="st-state">Loading...</span></dd>
+                                    <dt>Address</dt><dd id="st-address">-</dd>
+                                    <dt>Storage</dt><dd id="st-storage">-</dd>
+                                    <dt>Space</dt>
+                                    <dd>
+                                        <span id="st-space">-</span>
+                                        <div class="ftp-bar" id="st-bar" style="display:none"><div id="st-bar-fill"></div></div>
+                                    </dd>
+                                    <dt>TFTP</dt><dd id="st-tftp">-</dd>
+                                    <dt>Logins</dt><dd id="st-logins">-</dd>
+                                    <dt>Connected</dt><dd id="st-clients">-</dd>
+                                </dl>
+                                <p class="ftp-err" id="st-error" style="display:none"></p>
+                            </div>
+
+                            <div class="element-example ftp-card" id="activity-card">
+                                <div class="ftp-card-head"><h3>Activity</h3></div>
+                                <ul class="ftp-events" id="events"></ul>
+                                <div class="ftp-empty" id="events-empty">Nothing yet.</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="element-section" id="files">
+                        <h2 class="section-title">Files</h2>
+                        <div class="ftp-grid">
+                            <div class="element-example ftp-card" id="files-card">
+                                <div class="ftp-card-head">
+                                    <h3>Files on server</h3>
+                                    <div class="ftp-upload">
+                                        <button type="button" class="btn btn-secondary" id="newfolder-btn"><i class="fas fa-folder-plus"></i> New folder</button>
+                                        <input type="file" id="upload-input" multiple style="display:none">
+                                        <progress id="upload-progress" value="0" max="100" style="display:none"></progress>
+                                        <span class="ftp-note" id="upload-status"></span>
+                                        <button type="button" class="btn btn-primary" id="upload-btn"><i class="fas fa-upload"></i> Upload</button>
+                                    </div>
+                                </div>
+                                <div class="ftp-crumbs" id="crumbs"></div>
+                                <table class="ftp-table">
+                                    <thead><tr><th>Name</th><th>Size</th><th>Modified</th><th></th></tr></thead>
+                                    <tbody id="files-body"></tbody>
+                                </table>
+                                <div class="ftp-empty" id="files-empty" style="display:none">This folder is empty.</div>
+                                <p class="ftp-err" id="files-error" style="display:none"></p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="element-section" id="client">
+                        <h2 class="section-title">FTP Client</h2>
+                        <div class="ftp-grid">
+                            <div class="element-example ftp-card" id="conn-card">
+                                <div class="ftp-card-head">
+                                    <h3>Connect to an FTP server</h3>
+                                    <span class="ftp-state wait" id="c-state">Not connected</span>
+                                </div>
+                                <form id="conn-form" class="ftp-form" autocomplete="off">
+                                    <div class="ftp-field wide">
+                                        <label for="c-saved">Saved servers</label>
+                                        <select class="form-select" id="c-saved"></select>
+                                    </div>
+                                    <div class="ftp-field">
+                                        <label for="c-host">Server address</label>
+                                        <input type="text" class="form-input" id="c-host" placeholder="ftp.example.com">
+                                    </div>
+                                    <div class="ftp-field">
+                                        <label for="c-port">Port</label>
+                                        <input type="number" class="form-input" id="c-port" value="21" min="1" max="65535">
+                                    </div>
+                                    <div class="ftp-field">
+                                        <label for="c-user">Username</label>
+                                        <input type="text" class="form-input" id="c-user" placeholder="anonymous">
+                                    </div>
+                                    <div class="ftp-field">
+                                        <label for="c-pass">Password</label>
+                                        <input type="password" class="form-input" id="c-pass" autocomplete="new-password">
+                                    </div>
+                                    <div class="ftp-field wide">
+                                        <label class="check-row"><input type="checkbox" id="c-tls"> Use FTPS (explicit TLS)</label>
+                                        <label class="check-row"><input type="checkbox" id="c-verify" checked> Verify the server certificate</label>
+                                        <label class="check-row"><input type="checkbox" id="c-passive" checked> Passive mode</label>
+                                    </div>
+                                    <div class="ftp-field wide">
+                                        <label for="c-name">Save as (optional)</label>
+                                        <input type="text" class="form-input" id="c-name" maxlength="60" placeholder="Name for this server">
+                                    </div>
+                                    <div class="ftp-field wide" style="flex-direction:row; gap:0.5rem; flex-wrap:wrap">
+                                        <button type="submit" class="btn btn-primary" id="c-connect"><i class="fas fa-plug"></i> Connect</button>
+                                        <button type="button" class="btn btn-secondary" id="c-disconnect" style="display:none"><i class="fas fa-times"></i> Disconnect</button>
+                                        <button type="button" class="btn btn-secondary" id="c-save"><i class="fas fa-save"></i> Save server</button>
+                                        <button type="button" class="btn btn-danger" id="c-forget" style="display:none"><i class="fas fa-trash"></i> Delete saved</button>
+                                    </div>
+                                    <span class="ftp-note ftp-field wide">Saved passwords are stored in appdata in plain text.</span>
+                                </form>
+                                <p class="ftp-err" id="c-error" style="display:none"></p>
+                            </div>
+
+                            <div class="element-example ftp-card" id="remote-card" style="display:none">
+                                <div class="ftp-card-head">
+                                    <h3>Remote files</h3>
+                                    <button type="button" class="btn btn-secondary" id="r-newfolder"><i class="fas fa-folder-plus"></i> New folder</button>
+                                </div>
+                                <div class="ftp-crumbs" id="r-crumbs"></div>
+                                <p class="ftp-note" id="r-dest"></p>
+                                <table class="ftp-table">
+                                    <thead><tr><th>Name</th><th>Size</th><th>Modified</th><th></th></tr></thead>
+                                    <tbody id="r-body"></tbody>
+                                </table>
+                                <div class="ftp-empty" id="r-empty" style="display:none">This folder is empty.</div>
+                                <p class="ftp-err" id="r-error" style="display:none"></p>
+                                <p class="ftp-note">To upload, open Files and click Send next to a file.</p>
+                            </div>
+
+                            <div class="element-example ftp-card" id="jobs-card">
+                                <div class="ftp-card-head">
+                                    <h3>Transfers</h3>
+                                    <button type="button" class="btn btn-secondary" id="j-clear">Clear finished</button>
+                                </div>
+                                <table class="ftp-table">
+                                    <thead><tr><th>File</th><th>Server</th><th>Progress</th><th></th></tr></thead>
+                                    <tbody id="j-body"></tbody>
+                                </table>
+                                <div class="ftp-empty" id="j-empty">No transfers yet.</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="element-section" id="users">
+                        <h2 class="section-title">Users</h2>
+                        <div class="ftp-grid">
+                            <div class="element-example ftp-card" id="users-card">
+                                <div class="ftp-card-head"><h3>Users</h3></div>
+                                <table class="ftp-table">
+                                    <thead><tr><th>Username</th><th>Access</th><th></th></tr></thead>
+                                    <tbody id="users-body"></tbody>
+                                </table>
+                                <div class="ftp-empty" id="users-empty" style="display:none">No users yet. Add one to allow logins.</div>
+                                <form id="user-form" class="ftp-form" style="margin-top:0.8rem" autocomplete="off">
+                                    <div class="ftp-field">
+                                        <label for="u-name">Username</label>
+                                        <input type="text" class="form-input" id="u-name" maxlength="32">
+                                    </div>
+                                    <div class="ftp-field">
+                                        <label for="u-pass">Password</label>
+                                        <input type="password" class="form-input" id="u-pass" autocomplete="new-password">
+                                    </div>
+                                    <div class="ftp-field">
+                                        <label for="u-perm">Access</label>
+                                        <select class="form-select" id="u-perm">
+                                            <option value="rw">Read and write</option>
+                                            <option value="r">Read only</option>
+                                        </select>
+                                    </div>
+                                    <div class="ftp-field" style="justify-content:flex-end">
+                                        <button type="submit" class="btn btn-secondary"><i class="fas fa-user-plus"></i> Add / update user</button>
+                                    </div>
+                                    <span class="ftp-note ftp-field wide">An existing username keeps its password if the password is left blank.</span>
+                                </form>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="element-section" id="settings">
+                        <h2 class="section-title">Settings</h2>
+                        <div class="ftp-grid">
+                            <div class="element-example ftp-card" id="settings-card">
+                                <div class="ftp-card-head">
+                                    <h3>Settings</h3>
+                                    <button type="submit" form="settings-form" class="btn btn-primary" id="save-settings"><i class="fas fa-save"></i> Save</button>
+                                </div>
+                                <form id="settings-form" class="ftp-form" autocomplete="off">
+                                    <div class="ftp-field wide">
+                                        <label for="storage">Storage</label>
+                                        <select class="form-select" id="storage" name="storage"></select>
+                                        <span class="ftp-note" id="storage-note"></span>
+                                    </div>
+                                    <div class="ftp-field">
+                                        <label for="port">FTP port</label>
+                                        <input type="number" class="form-input" id="port" name="port" min="1024" max="65535">
+                                    </div>
+                                    <div class="ftp-field">
+                                        <label for="passive">Passive ports (optional)</label>
+                                        <input type="text" class="form-input" id="passive" name="passive" placeholder="60000-60010">
+                                    </div>
+                                    <div class="ftp-field wide">
+                                        <label class="check-row"><input type="checkbox" id="anonymous" name="anonymous"> Allow anonymous (read-only) access</label>
+                                    </div>
+                                    <div class="ftp-field wide">
+                                        <label class="check-row"><input type="checkbox" id="autostart"> Start the FTP server automatically when the app starts</label>
+                                    </div>
+                                    <div class="ftp-field">
+                                        <label for="min_free_mb">Keep free on storage (MB)</label>
+                                        <input type="number" class="form-input" id="min_free_mb" min="0">
+                                    </div>
+                                    <span class="ftp-field"></span>
+                                    <div class="ftp-field">
+                                        <label for="web_user">Web page login (optional)</label>
+                                        <input type="text" class="form-input" id="web_user" autocomplete="off" placeholder="username">
+                                    </div>
+                                    <div class="ftp-field">
+                                        <label for="web_password">Web page password</label>
+                                        <input type="password" class="form-input" id="web_password" autocomplete="new-password">
+                                    </div>
+                                    <span class="ftp-note ftp-field wide">Leave the login username empty for no login. A login protects this page and file downloads, not the FTP server.</span>
+                                    <div class="ftp-field wide">
+                                        <label class="check-row"><input type="checkbox" id="tftp" name="tftp"> Also run a TFTP server (UDP, no login)</label>
+                                    </div>
+                                    <div class="ftp-field">
+                                        <label for="tftp_port">TFTP port</label>
+                                        <input type="number" class="form-input" id="tftp_port" name="tftp_port" min="1024" max="65535">
+                                    </div>
+                                    <div class="ftp-field">
+                                        <label class="check-row" style="margin-top:1.4rem"><input type="checkbox" id="tftp_write"> Allow TFTP uploads</label>
+                                    </div>
+                                    <span class="ftp-note ftp-field wide">TFTP has no passwords. Anyone who can reach the port can read the storage folder, so keep it on trusted networks.</span>
+                                </form>
+                                <p class="ftp-note" style="margin-top:0.5rem">Changes apply within a few seconds.</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="element-section" id="usb">
+                        <h2 class="section-title">USB Storage</h2>
+                        <div class="ftp-grid">
+                            <div class="element-example ftp-card" id="usb-card">
+                                <div class="ftp-card-head"><h3>USB storage</h3></div>
+                                <table class="ftp-table" id="usb-table">
+                                    <thead><tr><th>Mount</th><th>Type</th><th>Free</th></tr></thead>
+                                    <tbody id="usb-body"></tbody>
+                                </table>
+                                <div class="ftp-empty" id="usb-empty">No USB storage detected. Plug a drive into the router and it appears here.</div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Help Modal -->
+    <div class="modal-overlay" id="help-modal">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h2><i class="fas fa-question-circle"></i> Help</h2>
+                <button type="button" class="modal-close" id="help-modal-close" title="Close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="help-modal-body">
+                <div class="modal-loading"><div class="spinner-circle"></div><p>Loading help...</p></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Info Modal -->
+    <div class="modal-overlay" id="info-modal">
+        <div class="modal-container modal-sm">
+            <div class="modal-header">
+                <h2><i class="fas fa-info-circle"></i> Device Info</h2>
+                <button type="button" class="modal-close" id="info-modal-close" title="Close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="info-modal-body">
+                <div class="modal-loading"><div class="spinner-circle"></div><p>Loading info...</p></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="static/js/script.js"></script>
+    <script src="static/js/ftp.js"></script>
+    <script src="static/js/client.js"></script>
+</body>
+</html>
