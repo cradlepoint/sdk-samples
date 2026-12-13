@@ -170,6 +170,7 @@
     (function () {
         var $ = function (id) { return document.getElementById(id); };
         var formLoaded = false;
+        var MASK = '\u2022'.repeat(8);  // stands in for the saved password, which is never sent to the browser
 
         function toast(msg, type) {
             if (window.webAppTemplate && window.webAppTemplate.showToast) {
@@ -247,12 +248,14 @@
                 ['ddns_hostname', 'ddns_update_url', 'ddns_username'].forEach(function (k) {
                     $(k).value = c[k] || '';
                 });
-                $('ddns_password').placeholder = c.password_set ? 'Saved - leave blank to keep' : '';
+                $('ddns_password').value = c.password_set ? MASK : '';
                 // Next status render selects the saved profile
                 formLoaded = false;
                 loadStatus();
             });
         }
+
+        $('ddns_password').addEventListener('focus', function () { this.select(); });
 
         $('config-form').addEventListener('submit', function (e) {
             e.preventDefault();
@@ -265,7 +268,6 @@
                 .then(function (res) {
                     if (res.ok) {
                         toast('Configuration saved', 'success');
-                        $('ddns_password').value = '';
                         loadConfig();
                     } else {
                         toast('Save failed: ' + (res.error || 'unknown error'), 'error');

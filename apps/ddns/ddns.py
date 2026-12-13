@@ -2,7 +2,6 @@
 # Update the ddns_hostname with the IP address of the WAN device matching the ddns_wan_profile.
 # A web UI shows status and edits the configuration (stored in SDK appdata).
 
-import base64
 import configparser
 import http.server
 import json
@@ -45,6 +44,8 @@ _state = {
     'wan_device': None,      # matched WAN device id
     'current_ip': None,      # current IP of the selected WAN device
     'checked': None,         # epoch seconds of last check
+    'blocked': None,         # set after a fatal provider reply until config changes
+    'retry_at': 0,           # epoch seconds before which no update is sent
 }
 WEB_PORT = None
 
@@ -59,21 +60,80 @@ def _get_state():
         return dict(_state)
 
 
+# Responses of the dyndns2-style update protocol (DynDNS, No-IP, ...)
+_OK_CODES = ('good', 'nochg')
+_FATAL_MESSAGES = {
+    'nohost': 'Hostname does not exist under this account',
+    'badauth': 'Invalid username or password',
+    'badagent': 'Provider rejected this client (badagent)',
+    '!donator': 'Feature not available on this account',
+    'abuse': 'Account blocked by provider for abuse',
+    'notfqdn': 'Hostname is not a fully qualified domain name',
+}
+RETRY_SECONDS = 1800  # providers ask for 30 minutes after a server-side error
+
+
+def normalize_url(url):
+    """Accept 'dynupdate.no-ip.com' as well as a full URL."""
+    url = url.strip()
+    if '://' not in url:
+        url = 'https://' + url
+    if url.split('://', 1)[1].find('/') == -1:
+        url += '/nic/update'
+    return url
+
+
+def user_agent(username):
+    """User-Agent in the 'Company Program/Version contact' form that No-IP requires."""
+    contact = ' ' + username if '@' in username else ''
+    return f'Ericsson NCOS-ddns/{_read_package_ini()[1]}{contact}'
+
+
 def update_ddns(username, password, hostname, update_url, ip):
-    """Send the update request and return the provider's response text."""
-    auth = base64.b64encode(f"{username}:{password}".encode()).decode()
-    headers = {
-        'Authorization': f'Basic {auth}',
-        'User-Agent': 'Python-Script ddnsUpdater/1.0 admin@example.com'
-    }
-    params = {'hostname': hostname, 'myip': ip}
-    response = requests.get(update_url, headers=headers, params=params, timeout=30)
-    return response.text
+    """Send the update request.
+
+    Returns (outcome, text). outcome is 'ok' (record updated or already current),
+    'fatal' (needs the user to fix the configuration; do not retry) or 'retry'
+    (provider-side error; try again later).
+    """
+    try:
+        response = requests.get(
+            normalize_url(update_url),
+            auth=(username, password),
+            headers={'User-Agent': user_agent(username)},
+            params={'hostname': hostname, 'myip': ip},
+            timeout=30)
+    except requests.RequestException as e:
+        cp.log(f"DDNS request failed: {e}")
+        return 'unreachable', f"Cannot reach {normalize_url(update_url)}"
+    text = response.text.strip()
+    if response.status_code in (401, 403):
+        return 'fatal', 'badauth'
+    if response.status_code >= 500:
+        return 'retry', text or f'HTTP {response.status_code}'
+    if response.status_code != 200:
+        return 'fatal', text or f'HTTP {response.status_code}'
+
+    # One result line per hostname, in order
+    codes = [line.split(' ')[0].lower() for line in text.splitlines() if line.strip()]
+    for code in codes:
+        if code == '911':
+            return 'retry', text
+        if code not in _OK_CODES:
+            return 'fatal', text
+    return ('ok' if codes else 'fatal'), text
 
 
 def read_config():
     """Read all DDNS appdata fields. Missing fields are None."""
     return {name: cp.get_appdata(name) for name in FIELDS}
+
+
+
+
+# Stands in for the saved password in the web UI; the real one is never sent
+PASSWORD_MASK = '\u2022' * 8
+
 
 
 def list_wan_devices():
@@ -120,9 +180,10 @@ def worker():
             else:
                 _set_state(idle_logged=False)
                 # A changed hostname or profile must be pushed even if the IP is the same
-                key = (cfg['ddns_hostname'], cfg['ddns_wan_profile'], cfg['ddns_update_url'])
+                key = tuple(cfg[name] for name in FIELDS)
                 if key != last_key or forced:
-                    _set_state(last_ip=None)
+                    # New settings or "Update now" clear any block and resend
+                    _set_state(last_ip=None, blocked=None, retry_at=0)
                     last_key = key
 
                 profile = cfg['ddns_wan_profile'].lower()
@@ -139,13 +200,31 @@ def worker():
                     _set_state(wan_device=dev['id'], current_ip=wan_ip, checked=time.time())
                     if not wan_ip:
                         _set_state(last_error='Selected WAN device has no IP address')
+                    elif _get_state()['blocked']:
+                        pass  # waiting for the user to fix the configuration
+                    elif time.time() < _get_state()['retry_at']:
+                        pass  # provider asked us to wait
                     elif wan_ip != _get_state()['last_ip']:
-                        result = update_ddns(cfg['ddns_username'], cfg['ddns_password'],
-                                             cfg['ddns_hostname'], cfg['ddns_update_url'],
-                                             wan_ip)
+                        outcome, result = update_ddns(
+                            cfg['ddns_username'], cfg['ddns_password'],
+                            cfg['ddns_hostname'], cfg['ddns_update_url'], wan_ip)
                         cp.log(f"DNS Update Response: {result}")
-                        _set_state(last_ip=wan_ip, last_update=time.time(),
-                                   last_result=result.strip()[:200], last_error=None)
+                        result = result.replace('\n', ', ')[:200]
+                        if outcome == 'ok':
+                            _set_state(last_ip=wan_ip, last_update=time.time(),
+                                       last_result=result, last_error=None)
+                        elif outcome == 'unreachable':
+                            # Not the provider's verdict: try again in a minute, not every poll
+                            _set_state(last_result=None, retry_at=time.time() + 60,
+                                       last_error=result)
+                        elif outcome == 'retry':
+                            _set_state(last_result=result, retry_at=time.time() + RETRY_SECONDS,
+                                       last_error='Provider error, retrying in 30 minutes')
+                        else:
+                            first = result.split(',')[0].split(' ')[0].lower()
+                            reason = _FATAL_MESSAGES.get(first, 'Update rejected: ' + result)
+                            msg = reason + '. Fix the settings and Save, or click Update now.'
+                            _set_state(last_result=result, blocked=msg, last_error=msg)
                     else:
                         _set_state(last_error=None)
         except Exception as e:
@@ -295,7 +374,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 continue
             value = str(value).strip()
             # A blank password keeps the stored one
-            if name == 'ddns_password' and not value:
+            if name == 'ddns_password' and (not value or value == PASSWORD_MASK):
                 continue
             if not value:
                 cp.delete_appdata(name)
