@@ -1,3 +1,5 @@
+<img width="1448" height="845" alt="image" src="https://github.com/user-attachments/assets/1f1ccb7a-a9ed-4996-8ee8-0d771ea58666" />
+
 **CS Explorer** is a powerful web-based interface for exploring and visualizing your Cradlepoint router's configuration store data in real-time. Built as an Ericsson Cradlepoint SDK application, it provides an intuitive file explorer-like interface for browsing router configuration, status, control, and state data.
 ## ✨ Features
 
