@@ -1,25 +1,36 @@
 # ftp_client_server
 
-An FTP server, an optional TFTP server and an FTP/FTPS client for your router, all managed from one web page. Share files from a USB drive plugged into the router (or the app's internal storage), and copy files to and from other FTP servers.
+An FTP client, an FTP server and an optional TFTP server for your router, all managed from one web page. Copy files to and from other FTP servers, or share files from a USB drive plugged into the router (or the app's internal storage).
 
 ## Features
 
-- **FTP server** on port 2121 (configurable) with named users, read-only or read and write, and optional anonymous read-only access. It does not start by itself: start it from the web page, or turn on automatic start.
+- **FTP Client** (the page the app opens on): connect to another FTP or FTPS server and see your router files next to the server's files. Upload and download with one click, make folders, delete, and refresh either list. Transfers run in the background with progress, speed and cancel, and the lists refresh when a transfer finishes. Save servers for one-click reconnect.
+- **FTP Server**: an FTP server on port 2121 (configurable) with named users, read-only or read and write, and optional anonymous read-only access. It does not start by itself: start it from the FTP Server page, or turn on automatic start in Settings.
+- **Files**: browse the storage the server shares, download, upload, create folders, rename and delete.
 - **USB storage**: detects drives mounted under `/var/media` and offers them as the storage location. If the selected drive is removed, the server stops and starts again when it returns.
-- **Files page**: browse the storage, download, upload, create folders, rename and delete.
-- **FTP client**: connect to another FTP or FTPS server, browse it, download files into the router storage, and send router files to it. Transfers run in the background with progress, speed and cancel. Save servers for one-click reconnect.
 - **TFTP server** (off by default) sharing the same storage. See TFTP below.
-- **Activity**: recent logins, uploads, downloads and failed logins.
+- **Activity**: recent logins, uploads, downloads and failed logins, on the FTP Server page.
 - Optional login for the web page, and a free-space reserve so uploads cannot fill the storage.
 - Web page at `http://router_ip:<port>`. The port is in the app log, or in the `ftp_client_server_web_port` appdata field.
 
+The menu has: FTP Client, FTP Server, Files, Users, Settings and USB Storage.
+
 ## Steps to Use
 
-1. Deploy the app and open the web page.
-2. **Users**: add a username, password and access level.
-3. **Settings**: choose the **Storage**. Automatic uses USB when a drive is connected and internal storage otherwise. Click **Save**.
-4. On the **FTP Server** page, click **Start** (or tick Start automatically in Settings). Then connect with any FTP client to `ftp://router_ip:2121`, or use **Files** to work from the browser.
-5. To use other servers, open **FTP Client**, enter the address and login, and click Connect. Click Download next to a remote file to save it into the folder open on the Files page. On the Files page, click Send next to a file to upload it to the folder open on the server.
+### Copy files to or from another FTP server
+
+1. Deploy the app and open the web page. It opens on **FTP Client**.
+2. Enter the server address and login, and click **Connect**. Tick **Use FTPS** for TLS. To keep the server for next time, type a name under "Save as" and click **Save server**.
+3. **Router files** (left) shows the router's storage and **Remote files** (right) shows the server. Click a folder name to open it.
+4. Click **Upload** next to a router file to send it to the folder open on the server. Click **Download** next to a remote file to save it into the folder open under Router files.
+5. Watch progress under **Transfers**. Use **Refresh** on either list to reload it.
+
+### Run an FTP server on the router
+
+1. **Users**: add a username, password and access level.
+2. **Settings**: choose the **Storage**. Automatic uses USB when a drive is connected and internal storage otherwise. Click **Save**.
+3. **FTP Server**: click **Start** (or tick Start automatically in Settings).
+4. Connect with any FTP client to `ftp://router_ip:2121`, or use **Files** to work from the browser.
 
 LAN clients can only reach the router if the firewall allows it. Add a zone forwarding rule from the Primary LAN Zone to the Router Zone (Security > Zone Firewall). For access from the WAN, also allow the FTP port (and TFTP port if used).
 
@@ -60,7 +71,7 @@ All fields are optional. The web page sets them for you, and you can also set th
 | `ftp_min_free_mb` | No | Free space to keep on the storage, in MB. Default 20. |
 | `ftp_web_user` | No | Username for the web page login. Login is on when this is set. |
 | `ftp_web_password` | No | Password for the web page login. |
-| `ftp_servers` | No | Saved remote servers (JSON). Written by Save server. Passwords are stored in plain text. |
+| `ftp_servers` | No | Saved remote servers for the FTP client (JSON). Written by Save server. Passwords are stored in plain text. |
 | `tftp_enabled` | No | `true` to run the TFTP server. Default off. |
 | `tftp_port` | No | UDP port for TFTP. Default 6969. |
 | `tftp_write` | No | `true` to let TFTP clients upload. Default read-only. |
@@ -68,9 +79,10 @@ All fields are optional. The web page sets them for you, and you can also set th
 
 ## Notes
 
+- The FTP client has one connection that everyone using the web page shares. Connecting from another browser replaces it. Transfers already running are not affected.
 - Only explicit FTPS (AUTH TLS) is supported by the client, not implicit FTPS on port 990.
-- The client copies one file at a time. Folders are not copied recursively.
-- Do not send a file to the same server it is stored on. The upload would overwrite the file as it is read.
+- The client copies one file per transfer. Folders are not copied recursively.
+- Do not send a file to the same server it is stored on, for example the router's own FTP server. The upload would overwrite the file as it is read.
 - This app replaces `ftp_server` and `ftp_client`.
 
 ## Technical Details
