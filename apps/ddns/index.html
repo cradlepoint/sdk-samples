@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DDNS</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%233a3a3a'/><rect x='7' y='18' width='4' height='7' rx='1' fill='%23fff'/><rect x='14' y='13' width='4' height='12' rx='1' fill='%23fff'/><rect x='21' y='8' width='4' height='17' rx='1' fill='%23fff'/></svg>">
+    <link rel="stylesheet" type="text/css" href="static/css/style.css" />
+    <link href="static/libs/font-awesome.min.css" rel="stylesheet">
+    <style>
+        body { overflow: hidden; }
+        .app-container { height: 100vh; }
+        .app-header .header-content { padding: 0.4rem 1.25rem; }
+        .app-header h1 { font-size: 1.35rem; margin: 0; }
+        .app-header .app-version { font-size: 0.7rem; }
+        .app-header .logo-section { flex-direction: row; align-items: baseline; gap: 0.5rem; }
+        .app-main { min-height: 0; }
+        .content-area { margin-left: 0 !important; padding: 0.6rem 1rem; }
+        .content-panel { max-width: 920px; margin: 0 auto; }
+        .ddns-head { display: flex; align-items: baseline; gap: 0.75rem; margin-bottom: 0.5rem; flex-wrap: wrap; }
+        .ddns-title { margin: 0; font-size: 1.15rem; }
+        .ddns-note { color: var(--text-secondary); font-size: 0.78rem; margin: 0; }
+        .ddns-grid { display: grid; gap: 0.6rem; grid-template-columns: 1fr 1.5fr; align-items: start; }
+        @media (max-width: 760px) { .ddns-grid { grid-template-columns: 1fr; } }
+        .ddns-card { padding: 0.6rem 0.9rem; margin: 0; }
+        .ddns-card:hover { transform: none; }
+        .ddns-card h3 { margin: 0; font-size: 0.95rem; }
+        .ddns-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem; }
+        .ddns-kv { display: grid; grid-template-columns: max-content 1fr; gap: 0.15rem 0.75rem; margin: 0; font-size: 0.82rem; }
+        .ddns-kv dt { color: var(--text-secondary); }
+        .ddns-kv dd { margin: 0; word-break: break-word; }
+        .ddns-form { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem 0.75rem; }
+        .ddns-field { display: flex; flex-direction: column; gap: 0.1rem; font-size: 0.78rem; min-width: 0; }
+        .ddns-field.wide { grid-column: 1 / -1; }
+        .ddns-field label { margin: 0; }
+        .ddns-field input, .ddns-field select { width: 100%; box-sizing: border-box; padding: 0.25rem 0.5rem; height: 2rem; font-size: 0.82rem; }
+        .ddns-note-sm { color: var(--text-secondary); font-size: 0.7rem; }
+        .ddns-error { color: var(--danger-color); }
+        .ddns-ok { color: var(--success-color); }
+        .ddns-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+        .ddns-table th, .ddns-table td { text-align: left; padding: 0.15rem 0.5rem; border-bottom: 1px solid var(--border-color, rgba(128,128,128,0.3)); }
+        .ddns-actions { display: flex; justify-content: flex-end; }
+        .ddns-card .btn { padding: 0.25rem 0.8rem; font-size: 0.8rem; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <div class="header-content">
+                <div class="logo-section">
+                    <h1 id="app-title">DDNS</h1>
+                    <span class="app-version" id="app-version"></span>
+                </div>
+                <div class="header-actions">
+                    <button type="button" class="header-icon-btn" id="help-btn" title="Help">
+                        <i class="fas fa-question-circle"></i>
+                    </button>
+                    <button type="button" class="header-icon-btn" id="info-btn" title="Device Info">
+                        <i class="fas fa-info-circle"></i>
+                    </button>
+                    <button type="button" class="dark-mode-toggle" id="dark-mode-toggle" title="Toggle Dark Mode">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="app-main">
+
+            <div class="content-area">
+                <div class="content-panel" id="content-panel">
+                    <section class="element-section active" id="homepage">
+                        <div class="ddns-head">
+                            <h2 class="ddns-title">Dynamic DNS</h2>
+                            <p class="ddns-note">NCOS DDNS only supports the primary WAN device. This app updates your record from the WAN device you select.</p>
+                        </div>
+
+                        <div class="ddns-grid">
+                            <div class="element-example ddns-card" id="status-card">
+                                <div class="ddns-card-head">
+                                    <h3>Status</h3>
+                                    <button type="button" class="btn btn-secondary" id="update-now"><i class="fas fa-sync"></i> Update now</button>
+                                </div>
+                                <dl class="ddns-kv">
+                                    <dt>State</dt><dd id="st-state">Loading...</dd>
+                                    <dt>Hostname</dt><dd id="st-hostname">-</dd>
+                                    <dt>WAN device</dt><dd id="st-device">-</dd>
+                                    <dt>Current IP</dt><dd id="st-ip">-</dd>
+                                    <dt>Last update</dt><dd id="st-last">-</dd>
+                                    <dt>Provider reply</dt><dd id="st-result">-</dd>
+                                    <dt>Last check</dt><dd id="st-checked">-</dd>
+                                </dl>
+                            </div>
+
+                            <div class="element-example ddns-card" id="config-card">
+                                <div class="ddns-card-head"><h3>Configuration</h3><button type="submit" form="config-form" class="btn btn-primary"><i class="fas fa-save"></i> Save</button></div>
+                                <form id="config-form" class="ddns-form" autocomplete="off">
+                                    <div class="ddns-field wide">
+                                        <label for="ddns_wan_profile">WAN device</label>
+                                        <select class="form-select" id="ddns_wan_profile" name="ddns_wan_profile"></select>
+                                    </div>
+                                    <div class="ddns-field">
+                                        <label for="ddns_hostname">Hostname</label>
+                                        <input type="text" class="form-input" id="ddns_hostname" name="ddns_hostname" placeholder="yourdomain.dyndns.org">
+                                    </div>
+                                    <div class="ddns-field">
+                                        <label for="ddns_update_url">Update URL</label>
+                                        <input type="text" class="form-input" id="ddns_update_url" name="ddns_update_url" placeholder="https://provider.example/nic/update">
+                                    </div>
+                                    <div class="ddns-field">
+                                        <label for="ddns_username">Username</label>
+                                        <input type="text" class="form-input" id="ddns_username" name="ddns_username">
+                                    </div>
+                                    <div class="ddns-field">
+                                        <label for="ddns_password">Password</label>
+                                        <input type="password" class="form-input" id="ddns_password" name="ddns_password" autocomplete="new-password">
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div class="element-example ddns-card" style="margin-top: 0.6rem;">
+                            <div class="ddns-card-head"><h3>WAN devices</h3></div>
+                            <table class="ddns-table">
+                                <thead><tr><th>Device</th><th>Profile</th><th>Carrier</th><th>State</th><th>IP address</th><th>Primary</th></tr></thead>
+                                <tbody id="wan-body"></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Help Modal -->
+    <div class="modal-overlay" id="help-modal">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h2><i class="fas fa-question-circle"></i> Help</h2>
+                <button type="button" class="modal-close" id="help-modal-close" title="Close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="help-modal-body">
+                <div class="modal-loading"><div class="spinner-circle"></div><p>Loading help...</p></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Info Modal -->
+    <div class="modal-overlay" id="info-modal">
+        <div class="modal-container modal-sm">
+            <div class="modal-header">
+                <h2><i class="fas fa-info-circle"></i> Device Info</h2>
+                <button type="button" class="modal-close" id="info-modal-close" title="Close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="info-modal-body">
+                <div class="modal-loading"><div class="spinner-circle"></div><p>Loading info...</p></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="static/js/script.js"></script>
+    <script>
+    (function () {
+        var $ = function (id) { return document.getElementById(id); };
+        var formLoaded = false;
+
+        function toast(msg, type) {
+            if (window.webAppTemplate && window.webAppTemplate.showToast) {
+                window.webAppTemplate.showToast(msg, type || 'info', 4000);
+            }
+        }
+
+        function fmtTime(epoch) {
+            return epoch ? new Date(epoch * 1000).toLocaleString() : '-';
+        }
+
+        function setText(id, text, cls) {
+            var el = $(id);
+            el.textContent = text;
+            el.className = cls || '';
+        }
+
+        function renderDevices(devices, selected) {
+            var body = $('wan-body');
+            body.textContent = '';
+            devices.forEach(function (d) {
+                var tr = document.createElement('tr');
+                [d.id, d.profile || '-', d.carrier || '', d.state, d.ip || '-', d.primary ? 'Yes' : ''].forEach(function (v) {
+                    var td = document.createElement('td');
+                    td.textContent = v;
+                    tr.appendChild(td);
+                });
+                body.appendChild(tr);
+            });
+
+            // Refresh the dropdown without clobbering what the user is choosing
+            var sel = $('ddns_wan_profile');
+            if (document.activeElement === sel) return;
+            var current = formLoaded ? sel.value : (selected || '');
+            sel.textContent = '';
+            var names = [];
+            devices.forEach(function (d) {
+                if (d.profile && names.indexOf(d.profile) === -1) {
+                    names.push(d.profile);
+                    var o = document.createElement('option');
+                    o.value = d.profile;
+                    o.textContent = d.id + ' (' + d.profile + ')' + (d.ip ? ' - ' + d.ip : '') + (d.carrier ? ' (' + d.carrier + ')' : '');
+                    sel.appendChild(o);
+                }
+            });
+            if (current && names.indexOf(current) === -1) {
+                var o = document.createElement('option');
+                o.value = current;
+                o.textContent = current + ' (not found)';
+                sel.appendChild(o);
+            }
+            sel.value = current;
+            formLoaded = true;
+        }
+
+        function loadStatus() {
+            fetch('api/status').then(function (r) { return r.json(); }).then(function (s) {
+                if (s.error) { setText('st-state', s.error, 'ddns-error'); return; }
+                if (!s.configured) setText('st-state', 'Idle - unconfigured');
+                else if (s.last_error) setText('st-state', s.last_error, 'ddns-error');
+                else if (s.last_update) setText('st-state', 'Up to date', 'ddns-ok');
+                else setText('st-state', 'Waiting for first update');
+                setText('st-hostname', s.hostname || '-');
+                setText('st-device', s.wan_device || '-');
+                setText('st-ip', s.current_ip || '-');
+                setText('st-last', s.last_update ? fmtTime(s.last_update) + (s.last_ip ? ' (' + s.last_ip + ')' : '') : '-');
+                setText('st-result', s.last_result || '-');
+                setText('st-checked', fmtTime(s.checked));
+                renderDevices(s.devices || [], s.profile);
+            }).catch(function () { setText('st-state', 'Cannot reach app', 'ddns-error'); });
+        }
+
+        function loadConfig() {
+            fetch('api/config').then(function (r) { return r.json(); }).then(function (c) {
+                ['ddns_hostname', 'ddns_update_url', 'ddns_username'].forEach(function (k) {
+                    $(k).value = c[k] || '';
+                });
+                $('ddns_password').placeholder = c.password_set ? 'Saved - leave blank to keep' : '';
+                // Next status render selects the saved profile
+                formLoaded = false;
+                loadStatus();
+            });
+        }
+
+        $('config-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var data = {};
+            ['ddns_wan_profile', 'ddns_hostname', 'ddns_update_url', 'ddns_username', 'ddns_password'].forEach(function (k) {
+                data[k] = $(k).value;
+            });
+            fetch('api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (res.ok) {
+                        toast('Configuration saved', 'success');
+                        $('ddns_password').value = '';
+                        loadConfig();
+                    } else {
+                        toast('Save failed: ' + (res.error || 'unknown error'), 'error');
+                    }
+                })
+                .catch(function () { toast('Save failed', 'error'); });
+        });
+
+        $('update-now').addEventListener('click', function () {
+            fetch('api/update', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+                .then(function () { toast('Update requested', 'info'); setTimeout(loadStatus, 1500); });
+        });
+
+        loadConfig();
+        setInterval(loadStatus, 5000);
+    })();
+    </script>
+</body>
+</html>
