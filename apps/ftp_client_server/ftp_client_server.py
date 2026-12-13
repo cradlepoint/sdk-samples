@@ -273,9 +273,8 @@ def load_settings() -> Dict[str, Any]:
             min_free_mb = max(0, int(float(str(raw).strip())))
     except Exception:
         cp.log('Invalid {}; using {}'.format(F_MIN_FREE, DEFAULT_MIN_FREE_MB))
-    auto = cp.get_appdata(F_AUTOSTART)
     return {
-        'autostart': str(auto or 'true').strip().lower() not in ('0', 'false', 'no', 'off'),
+        'autostart': _truthy(cp.get_appdata(F_AUTOSTART)),
         'web_user': cp.get_appdata(F_WEB_USER) or '',
         'web_password': cp.get_appdata(F_WEB_PASS) or '',
         'min_free_mb': min_free_mb,
@@ -762,7 +761,7 @@ def apply_settings(body: Dict[str, Any]) -> None:
         if ':' in web_user:
             raise ApiError('The web login username cannot contain a colon.')
 
-    store_appdata(F_AUTOSTART, None if body.get('autostart', True) else 'false')
+    store_appdata(F_AUTOSTART, 'true' if body.get('autostart') else None)
     store_appdata(F_MIN_FREE, None if min_free == DEFAULT_MIN_FREE_MB else str(min_free))
     if web_user:
         store_appdata(F_WEB_USER, web_user)
@@ -982,7 +981,9 @@ def client_download(body: Dict[str, Any]) -> None:
     dest = safe_path(str(body.get('dir') or ''))
     if not os.path.isdir(dest):
         raise ApiError('Destination folder not found.', 404)
-    remote_ftp.start_job('download', remote_ftp.SESSION.get(), remote, dest, _min_free_bytes())
+    job = remote_ftp.start_job('download', remote_ftp.SESSION.get(), remote, dest,
+                               _min_free_bytes())
+    return {'job': job['id']}
 
 
 @remote_call
@@ -990,8 +991,9 @@ def client_upload(body: Dict[str, Any]) -> None:
     local = safe_path(str(body.get('local') or ''))
     if not os.path.isfile(local):
         raise ApiError('File not found.', 404)
-    remote_ftp.start_job('upload', remote_ftp.SESSION.get(), str(body.get('remote_dir') or ''),
-                         local, _min_free_bytes())
+    job = remote_ftp.start_job('upload', remote_ftp.SESSION.get(),
+                               str(body.get('remote_dir') or ''), local, _min_free_bytes())
+    return {'job': job['id']}
 
 
 @remote_call
@@ -1236,8 +1238,8 @@ class AppRequestHandler(http.server.BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(length).decode('utf-8') or '{}')
             if not isinstance(body, dict):
                 raise ApiError('Expected a JSON object.')
-            routes[path](body)
-            self._json({'ok': True})
+            result = routes[path](body) or {}
+            self._json(dict(result, ok=True))
         except ApiError as e:
             self._json({'error': str(e)}, e.code)
         except (ValueError, UnicodeDecodeError):

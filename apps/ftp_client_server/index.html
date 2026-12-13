@@ -16,6 +16,8 @@
         .content-area { padding: 1rem; }
         .content-panel { max-width: 1100px; margin: 0 auto; }
         .ftp-grid { display: grid; gap: 1rem; grid-template-columns: 1fr; align-items: start; }
+        .ftp-split { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
+        @media (max-width: 1000px) { .ftp-split { grid-template-columns: 1fr; } }
         .ftp-crumbs { font-size: 0.85rem; margin-bottom: 0.5rem; word-break: break-all; }
         .ftp-crumbs a { cursor: pointer; color: var(--primary-color); }
         .ftp-upload { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
@@ -91,8 +93,8 @@
                 </div>
                 <nav class="sidebar-nav">
                     <ul class="nav-list" id="nav-list">
-                        <li><a href="#client" class="nav-item" data-element="client"><i class="fas fa-exchange-alt"></i> FTP Client</a></li>
-                        <li><a href="#homepage" class="nav-item active" data-element="homepage"><i class="fas fa-server"></i> FTP Server</a></li>
+                        <li><a href="#homepage" class="nav-item active" data-element="homepage"><i class="fas fa-exchange-alt"></i> FTP Client</a></li>
+                        <li><a href="#server" class="nav-item" data-element="server"><i class="fas fa-server"></i> FTP Server</a></li>
                         <li><a href="#files" class="nav-item" data-element="files"><i class="fas fa-folder-open"></i> Files</a></li>
                         <li><a href="#users" class="nav-item" data-element="users"><i class="fas fa-users"></i> Users</a></li>
                         <li><a href="#settings" class="nav-item" data-element="settings"><i class="fas fa-sliders-h"></i> Settings</a></li>
@@ -103,7 +105,7 @@
 
             <div class="content-area">
                 <div class="content-panel" id="content-panel">
-                    <section class="element-section active" id="homepage">
+                    <section class="element-section" id="server">
                         <h2 class="section-title">FTP Server</h2>
                         <div class="ftp-grid">
                             <div class="element-example ftp-card" id="status-card">
@@ -157,7 +159,7 @@
                         </div>
                     </section>
 
-                    <section class="element-section" id="client">
+                    <section class="element-section active" id="homepage">
                         <h2 class="section-title">FTP Client</h2>
                         <div class="ftp-grid">
                             <div class="element-example ftp-card" id="conn-card">
@@ -206,10 +208,29 @@
                                 <p class="ftp-err" id="c-error" style="display:none"></p>
                             </div>
 
-                            <div class="element-example ftp-card" id="remote-card" style="display:none">
+                            <div class="ftp-split" id="split" style="display:none">
+                            <div class="element-example ftp-card" id="local-card">
+                                <div class="ftp-card-head">
+                                    <h3>Router files</h3>
+                                    <button type="button" class="btn btn-secondary" id="l-refresh" title="Refresh"><i class="fas fa-sync-alt"></i> Refresh</button>
+                                </div>
+                                <div class="ftp-crumbs" id="l-crumbs"></div>
+                                <p class="ftp-note">Click Upload to send a file to the open folder on the server.</p>
+                                <table class="ftp-table">
+                                    <thead><tr><th>Name</th><th>Size</th><th></th></tr></thead>
+                                    <tbody id="l-body"></tbody>
+                                </table>
+                                <div class="ftp-empty" id="l-empty" style="display:none">This folder is empty.</div>
+                                <p class="ftp-err" id="l-error" style="display:none"></p>
+                            </div>
+
+                            <div class="element-example ftp-card" id="remote-card">
                                 <div class="ftp-card-head">
                                     <h3>Remote files</h3>
-                                    <button type="button" class="btn btn-secondary" id="r-newfolder"><i class="fas fa-folder-plus"></i> New folder</button>
+                                    <div style="display:flex; gap:0.4rem">
+                                        <button type="button" class="btn btn-secondary" id="r-refresh" title="Refresh"><i class="fas fa-sync-alt"></i> Refresh</button>
+                                        <button type="button" class="btn btn-secondary" id="r-newfolder"><i class="fas fa-folder-plus"></i> New folder</button>
+                                    </div>
                                 </div>
                                 <div class="ftp-crumbs" id="r-crumbs"></div>
                                 <p class="ftp-note" id="r-dest"></p>
@@ -219,7 +240,7 @@
                                 </table>
                                 <div class="ftp-empty" id="r-empty" style="display:none">This folder is empty.</div>
                                 <p class="ftp-err" id="r-error" style="display:none"></p>
-                                <p class="ftp-note">To upload, open Files and click Send next to a file.</p>
+                            </div>
                             </div>
 
                             <div class="element-example ftp-card" id="jobs-card">

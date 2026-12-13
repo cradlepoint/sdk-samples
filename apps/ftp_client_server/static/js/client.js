@@ -12,6 +12,8 @@
 
     var profiles = [];
     var remoteDir = '';
+    var localDir = '';
+    var seenJobs = null;  // job id -> last known state
 
     function showErr(id, msg) {
         var el = $(id);
@@ -44,7 +46,7 @@
         state.className = 'ftp-state ' + (st.connected ? 'ok' : 'wait');
         $('c-connect').style.display = st.connected ? 'none' : '';
         $('c-disconnect').style.display = st.connected ? '' : 'none';
-        $('remote-card').style.display = st.connected ? '' : 'none';
+        $('split').style.display = st.connected ? '' : 'none';
 
         var sel = $('c-saved');
         var current = sel.value;
@@ -62,7 +64,7 @@
         sel.value = profiles.some(function (p) { return p.name === current; }) ? current : '';
         $('c-forget').style.display = sel.value ? '' : 'none';
 
-        if (st.connected && !was) { loadRemote(''); }
+        if (st.connected && !was) { loadRemote(''); loadLocal(''); }
         if (was !== st.connected) { FTP.reloadFiles(); }
     }
 
@@ -122,9 +124,74 @@
     }
 
     function updateDest() {
-        var d = FTP.getDir();
-        $('r-dest').textContent = 'Downloads are saved to: Storage root' + (d ? '/' + d : '') +
-            ' (the folder open on the Files page).';
+        $('r-dest').textContent = 'Downloads are saved to the open Router files folder: Storage root' +
+            (localDir ? '/' + localDir : '') + '.';
+    }
+
+    // ---- router (local) files ----
+
+    function renderLocalCrumbs(path) {
+        var box = $('l-crumbs');
+        box.innerHTML = '';
+        function link(label, target) {
+            var a = document.createElement('button');
+            a.type = 'button';
+            a.className = 'ftp-link';
+            a.dataset.ldir = target;
+            a.textContent = label;
+            return a;
+        }
+        box.appendChild(link('Storage root', ''));
+        var acc = '';
+        path.split('/').filter(Boolean).forEach(function (p) {
+            acc = acc ? acc + '/' + p : p;
+            box.appendChild(document.createTextNode(' / '));
+            box.appendChild(link(p, acc));
+        });
+    }
+
+    function loadLocal(dir) {
+        api('api/files?path=' + encodeURIComponent(dir)).then(function (d) {
+            localDir = d.path;
+            showErr('l-error', '');
+            renderLocalCrumbs(d.path);
+            updateDest();
+            var body = $('l-body');
+            body.innerHTML = '';
+            d.entries.forEach(function (e) {
+                var rel = d.path ? d.path + '/' + e.name : e.name;
+                var tr = document.createElement('tr');
+                var td = document.createElement('td');
+                if (e.dir) {
+                    var b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'ftp-link';
+                    b.dataset.ldir = rel;
+                    b.innerHTML = '<i class="fas fa-folder"></i> ';
+                    b.appendChild(document.createTextNode(e.name));
+                    td.appendChild(b);
+                } else {
+                    var ic = document.createElement('i');
+                    ic.className = 'fas fa-file';
+                    td.appendChild(ic);
+                    td.appendChild(document.createTextNode(' ' + e.name));
+                }
+                tr.appendChild(td);
+                cell(tr, e.dir ? '' : fmtBytes(e.size));
+                var act = cell(tr, '', 'actions');
+                if (!e.dir) {
+                    var up = btn('Upload', 'btn-primary', { lupload: rel, name: e.name });
+                    up.innerHTML = '<i class="fas fa-upload"></i> Upload';
+                    act.appendChild(up);
+                }
+                body.appendChild(tr);
+            });
+            $('l-empty').style.display = d.entries.length ? 'none' : '';
+        }).catch(function (err) {
+            $('l-body').innerHTML = '';
+            $('l-empty').style.display = 'none';
+            showErr('l-error', err.message);
+        });
     }
 
     function loadRemote(path) {
@@ -210,11 +277,28 @@
 
     function pollJobs() {
         api('api/jobs').then(function (d) {
-            var wasBusy = pollJobs.busy;
-            pollJobs.busy = d.jobs.some(function (j) { return j.state === 'queued' || j.state === 'running'; });
             renderJobs(d.jobs);
-            if (wasBusy && !pollJobs.busy) { FTP.reloadFiles(); }  // downloads finished
+            // Refresh the listing a finished transfer changed
+            var refreshRemote = false;
+            var refreshLocal = false;
+            var current = {};
+            d.jobs.forEach(function (j) {
+                current[j.id] = j.state;
+                if (seenJobs !== null && j.state === 'done' && seenJobs[j.id] !== 'done') {
+                    if (j.kind === 'upload') { refreshRemote = true; } else { refreshLocal = true; }
+                }
+            });
+            seenJobs = current;
+            if (refreshRemote && FTP.client.connected) { loadRemote(remoteDir); }
+            if (refreshLocal && FTP.client.connected) { loadLocal(localDir); FTP.reloadFiles(); }
         }).catch(function () { /* ignore */ });
+    }
+
+    // Check transfers again shortly, so small files show up quickly
+    function soonPoll() {
+        pollJobs();
+        setTimeout(pollJobs, 700);
+        setTimeout(pollJobs, 1600);
     }
 
     // ---- wiring ----
@@ -256,14 +340,24 @@
             }
         });
 
+        $('local-card').addEventListener('click', function (e) {
+            var nav = e.target.closest('button[data-ldir]');
+            if (nav) { loadLocal(nav.dataset.ldir); return; }
+            var up = e.target.closest('button[data-lupload]');
+            if (!up) { return; }
+            api('api/client/upload', { local: up.dataset.lupload, remote_dir: remoteDir })
+                .then(function () { toast('Uploading ' + up.dataset.name + '...', 'success'); soonPoll(); })
+                .catch(fail);
+        });
+
         $('remote-card').addEventListener('click', function (e) {
             var nav = e.target.closest('button[data-rdir]');
             if (nav) { loadRemote(nav.dataset.rdir); return; }
             var a = e.target.closest('button[data-ract]');
             if (!a) { return; }
             if (a.dataset.ract === 'download') {
-                api('api/client/download', { remote: joinPath(remoteDir, a.dataset.name), dir: FTP.getDir() })
-                    .then(function () { toast('Download started.', 'success'); pollJobs(); })
+                api('api/client/download', { remote: joinPath(remoteDir, a.dataset.name), dir: localDir })
+                    .then(function () { toast('Download started.', 'success'); soonPoll(); })
                     .catch(fail);
             } else if (window.confirm('Delete "' + a.dataset.name + '" on the server?')) {
                 api('api/client/delete', { path: remoteDir, name: a.dataset.name, dir: !!a.dataset.dir })
@@ -271,6 +365,9 @@
                     .catch(fail);
             }
         });
+
+        $('l-refresh').addEventListener('click', function () { loadLocal(localDir); });
+        $('r-refresh').addEventListener('click', function () { loadRemote(remoteDir); });
 
         $('r-newfolder').addEventListener('click', function () {
             var nm = window.prompt('New folder name on the server');
@@ -289,9 +386,10 @@
             api('api/jobs/clear', {}).then(pollJobs).catch(fail);
         });
 
-        document.querySelector('.nav-item[data-element="client"]').addEventListener('click', function () {
+        document.querySelector('.nav-item[data-element="homepage"]').addEventListener('click', function () {
             updateDest();
             loadState();
+            if (FTP.client.connected) { loadLocal(localDir); }
         });
 
         loadState();
