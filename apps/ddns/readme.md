@@ -32,6 +32,20 @@ If the LAN cannot reach the web UI, allow forwarding from the Primary LAN Zone t
 | `ddns_wan_profile` | Yes | The WAN profile name (as shown in Connection Manager, e.g. Ethernet) of the device whose IP is published |
 | `ddns_web_port` | No | Pin the web UI port. If not set, port 8000 is used, or the next free port up to 8100 |
 
+## Providers
+Works with providers that use the common DynDNS-style update protocol, including No-IP and DynDNS.
+
+For No-IP using a DDNS Key (created on the DNS Records page of your No-IP account):
+
+| Field | Value |
+|---|---|
+| `ddns_username` | Your DDNS Key username |
+| `ddns_password` | Your DDNS Key password |
+| `ddns_hostname` | `all.ddnskey.com` (updates every hostname in the key), or a single hostname |
+| `ddns_update_url` | `https://dynupdate.no-ip.com/nic/update` (`dynupdate.no-ip.com` also works) |
+
+The update is only sent when the selected WAN device's IP changes, which is what No-IP requires. If the provider rejects the update (wrong password, unknown hostname, blocked account), the app stops sending and shows the reason in the web UI. Saving new settings or clicking **Update now** tries again. If the provider reports a server error, the app waits 30 minutes before retrying.
+
 ## Troubleshooting
 Check the status card in the web UI or the app log. Common issues:
 * Missing or incorrect SDK Appdata fields
