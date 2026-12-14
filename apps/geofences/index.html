@@ -12,9 +12,7 @@
     <style>
         .content-area { margin-left: 0 !important; }
         .content-panel { max-width: 1500px; margin: 0 auto; }
-        .gf-top { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
-        .gf-top .section-title { margin: 0; font-size: 1.5rem; }
-        .gf-gps { font-size: 0.875rem; color: var(--text-secondary); }
+        .gf-gps { font-size: 0.875rem; color: var(--text-primary); background: var(--chip-surface); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.5rem 0.9rem; white-space: nowrap; }
         .gf-gps .dot { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--text-light); margin-right: 0.4rem; }
         .gf-gps .dot.ok { background: var(--success-color); }
         .gf-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 1rem; align-items: start; }
@@ -72,6 +70,7 @@
                     <span class="app-version" id="app-version"></span>
                 </div>
                 <div class="header-actions">
+                    <div class="gf-gps" id="gf-gps" title="Router GPS position"><span class="dot"></span>Waiting for GPS...</div>
                     <button type="button" class="header-icon-btn" id="help-btn" title="Help">
                         <i class="fas fa-question-circle"></i>
                     </button>
@@ -89,11 +88,6 @@
             <div class="content-area">
                 <div class="content-panel" id="content-panel">
                     <section class="element-section active" id="homepage">
-                        <div class="gf-top">
-                            <h2 class="section-title">Geofences</h2>
-                            <div class="gf-gps" id="gf-gps"><span class="dot"></span>Waiting for GPS...</div>
-                        </div>
-
                         <div class="gf-grid">
                             <div class="element-example">
                                 <div class="gf-toolbar">
