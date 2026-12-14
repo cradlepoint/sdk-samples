@@ -1,4 +1,5 @@
-# Geofences
+<img width="1479" height="848" alt="image" src="https://github.com/user-attachments/assets/63200fb3-86b6-47ee-a91f-63755cdd7dc8" />
+<img width="1479" height="848" alt="image" src="https://github.com/user-attachments/assets/641ef083-3d93-44c0-ad64-f7f06e070c48" />
 
 Draw geofences on a map and have the router change its own settings when it enters or leaves them. The built-in example turns the WiFi radios off while the router is inside a geofence and back on when it leaves.
 
