@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geofences</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%233a3a3a'/><circle cx='16' cy='16' r='9' fill='none' stroke='%23fff' stroke-width='2.5' stroke-dasharray='4 3'/><circle cx='16' cy='16' r='3' fill='%23fff'/></svg>">
+    <link rel="stylesheet" type="text/css" href="static/css/style.css" />
+    <link href="static/libs/font-awesome.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="static/libs/leaflet/leaflet.css" />
+    <style>
+        .content-area { margin-left: 0 !important; }
+        .content-panel { max-width: 1500px; margin: 0 auto; }
+        .gf-top { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+        .gf-top .section-title { margin: 0; font-size: 1.5rem; }
+        .gf-gps { font-size: 0.875rem; color: var(--text-secondary); }
+        .gf-gps .dot { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--text-light); margin-right: 0.4rem; }
+        .gf-gps .dot.ok { background: var(--success-color); }
+        .gf-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 1rem; align-items: start; }
+        @media (max-width: 900px) { .gf-grid { grid-template-columns: 1fr; } }
+        .gf-toolbar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 0.75rem; }
+        .gf-hint { font-size: 0.8rem; color: var(--text-secondary); flex: 1 1 14rem; }
+        #gf-map { height: 480px; border-radius: var(--radius-md); border: 1px solid var(--border-color); background: #cfd8e3; }
+        #gf-map.drawing { cursor: crosshair; }
+        [data-theme="dark"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9); }
+        .btn:disabled, .btn[disabled] { opacity: 0.5; cursor: not-allowed; filter: grayscale(0.4); }
+        .btn-sm { padding: 0.4rem 0.75rem; font-size: 0.8rem; }
+        .gf-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+        .gf-item { display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 0.75rem; border: 1px solid var(--border-color); border-radius: var(--radius-md); cursor: pointer; }
+        .gf-item.selected { border-color: var(--primary-color); box-shadow: 0 0 0 2px var(--primary-color) inset; }
+        .gf-item .gf-name { flex: 1; min-width: 0; }
+        .gf-item .gf-name strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); }
+        .gf-item .gf-name small { color: var(--text-secondary); }
+        .gf-badge { font-size: 0.7rem; font-weight: 600; padding: 0.15rem 0.5rem; border-radius: 1rem; white-space: nowrap; color: #fff; background: var(--text-light); }
+        .gf-badge.inside { background: var(--success-color); }
+        .gf-badge.outside { background: var(--info-color); }
+        .gf-empty { color: var(--text-secondary); font-size: 0.875rem; padding: 0.5rem 0; }
+        .gf-editor { margin-top: 1rem; }
+        .gf-editor h3 { margin-top: 0; }
+        .gf-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0 1rem; }
+        .gf-actions-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 1rem; margin-top: 0.5rem; }
+        @media (max-width: 520px) { .gf-actions-grid { grid-template-columns: 1fr; } }
+        .gf-actions h4 { margin: 0 0 0.5rem; color: var(--text-primary); }
+        .form-field label.toggle-switch { display: flex; margin-bottom: 0; }
+        .gf-fields .form-field:last-child { align-self: end; }
+        .gf-action { display: grid; grid-template-columns: 7.5rem 1fr; gap: 0.5rem; padding: 0.6rem; border: 1px solid var(--border-color); border-radius: var(--radius-md); margin-bottom: 0.5rem; }
+        .gf-action .full { grid-column: 1 / -1; }
+        .gf-action .row { display: flex; gap: 0.5rem; grid-column: 1 / -1; align-items: center; }
+        .gf-action .row > * { flex: 1; min-width: 0; }
+        .gf-action .row > .btn { flex: 0 0 auto; }
+        .gf-action .result { font-size: 0.8rem; color: var(--text-secondary); }
+        .gf-action .result.bad { color: var(--danger-color); }
+        .gf-action .result.good { color: var(--success-color); }
+        .gf-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+        .gf-buttons { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1rem; }
+        .gf-events { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; font-size: 0.85rem; }
+        .gf-events li { padding: 0.3rem 0; border-bottom: 1px solid var(--border-color); color: var(--text-primary); }
+        .gf-events li.bad { color: var(--danger-color); }
+        .gf-events time { color: var(--text-secondary); margin-right: 0.5rem; }
+        .gf-handle { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 3px solid #4f46e5; box-sizing: border-box; cursor: move; }
+        .gf-handle.radius { border-color: #d97706; }
+        .gf-label { background: rgba(255,255,255,0.9); border: 1px solid #94a3b8; color: #111827; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <div class="header-content">
+                <div class="logo-section">
+                    <h1 id="app-title">Geofences</h1>
+                    <span class="app-version" id="app-version"></span>
+                </div>
+                <div class="header-actions">
+                    <button type="button" class="header-icon-btn" id="help-btn" title="Help">
+                        <i class="fas fa-question-circle"></i>
+                    </button>
+                    <button type="button" class="header-icon-btn" id="info-btn" title="Device Info">
+                        <i class="fas fa-info-circle"></i>
+                    </button>
+                    <button type="button" class="dark-mode-toggle" id="dark-mode-toggle" title="Toggle Dark Mode">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="app-main">
+            <div class="content-area">
+                <div class="content-panel" id="content-panel">
+                    <section class="element-section active" id="homepage">
+                        <div class="gf-top">
+                            <h2 class="section-title">Geofences</h2>
+                            <div class="gf-gps" id="gf-gps"><span class="dot"></span>Waiting for GPS...</div>
+                        </div>
+
+                        <div class="gf-grid">
+                            <div class="element-example">
+                                <div class="gf-toolbar">
+                                    <button type="button" class="btn btn-primary btn-sm" id="draw-circle"><i class="fas fa-circle-notch"></i> Draw circle</button>
+                                    <button type="button" class="btn btn-primary btn-sm" id="draw-polygon"><i class="fas fa-draw-polygon"></i> Draw polygon</button>
+                                    <button type="button" class="btn btn-secondary btn-sm" id="draw-cancel" style="display:none;"><i class="fas fa-times"></i> Cancel</button>
+                                    <button type="button" class="btn btn-secondary btn-sm" id="locate"><i class="fas fa-crosshairs"></i> My location</button>
+                                    <span class="gf-hint" id="gf-hint">Pick a shape, then click on the map. Map tiles load from OpenStreetMap in your browser.</span>
+                                </div>
+                                <div id="gf-map"></div>
+                            </div>
+
+                            <div class="element-example">
+                                <h3>Geofences</h3>
+                                <ul class="gf-list" id="gf-list"></ul>
+                                <div class="gf-empty" id="gf-empty" style="display:none;">No geofences yet. Draw one on the map.</div>
+                                <div class="gf-empty" id="gf-example-note" style="display:none;">
+                                    Showing the built-in example. Nothing is saved until you change or save a geofence.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="element-example gf-editor" id="gf-editor" style="display:none;">
+                            <h3 id="gf-editor-title">Edit geofence</h3>
+                            <div class="gf-fields">
+                                <div class="form-field">
+                                    <label for="f-name">Name</label>
+                                    <input type="text" class="form-input" id="f-name" maxlength="60">
+                                </div>
+                                <div class="form-field" data-shape="circle">
+                                    <label for="f-lat">Center latitude</label>
+                                    <input type="number" step="any" class="form-input" id="f-lat">
+                                </div>
+                                <div class="form-field" data-shape="circle">
+                                    <label for="f-lon">Center longitude</label>
+                                    <input type="number" step="any" class="form-input" id="f-lon">
+                                </div>
+                                <div class="form-field" data-shape="circle">
+                                    <label for="f-radius">Radius (meters)</label>
+                                    <input type="number" step="any" min="1" class="form-input" id="f-radius">
+                                </div>
+                                <div class="form-field" data-shape="polygon">
+                                    <label>Polygon</label>
+                                    <div class="gf-hint" id="f-poly-info"></div>
+                                </div>
+                                <div class="form-field">
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="f-enabled">
+                                        <span class="toggle-slider"></span>
+                                        <span class="toggle-label">Enabled</span>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="gf-hint">Drag the blue handles on the map to reshape it, or type exact values above.
+                                <button type="button" class="btn btn-secondary btn-sm" id="use-gps" data-shape="circle"><i class="fas fa-location-arrow"></i> Use router GPS for center</button>
+                            </div>
+
+                            <div class="gf-actions-grid">
+                                <div class="gf-actions" id="actions-inside">
+                                    <h4><i class="fas fa-sign-in-alt"></i> When inside the geofence</h4>
+                                    <div class="gf-action-list"></div>
+                                    <button type="button" class="btn btn-secondary btn-sm" data-add="inside"><i class="fas fa-plus"></i> Add action</button>
+                                </div>
+                                <div class="gf-actions" id="actions-outside">
+                                    <h4><i class="fas fa-sign-out-alt"></i> When outside the geofence</h4>
+                                    <div class="gf-action-list"></div>
+                                    <button type="button" class="btn btn-secondary btn-sm" data-add="outside"><i class="fas fa-plus"></i> Add action</button>
+                                </div>
+                            </div>
+                            <p class="gf-hint">Actions run once when the router enters or leaves, after 3 steady GPS readings (about 3 seconds).
+                                A geofence that is enabled while the router is already inside runs its inside actions straight away.</p>
+
+                            <div class="gf-buttons">
+                                <button type="button" class="btn btn-primary" id="gf-save"><i class="fas fa-save"></i> Save</button>
+                                <button type="button" class="btn btn-secondary" id="gf-cancel">Cancel</button>
+                                <button type="button" class="btn btn-danger" id="gf-delete"><i class="fas fa-trash"></i> Delete</button>
+                            </div>
+                        </div>
+
+                        <div class="element-example" style="margin-top:1rem;">
+                            <h3>Activity</h3>
+                            <ul class="gf-events" id="gf-events"></ul>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Help Modal -->
+    <div class="modal-overlay" id="help-modal">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h2><i class="fas fa-question-circle"></i> Help</h2>
+                <button type="button" class="modal-close" id="help-modal-close" title="Close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="help-modal-body">
+                <div class="modal-loading"><div class="spinner-circle"></div><p>Loading help...</p></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Info Modal -->
+    <div class="modal-overlay" id="info-modal">
+        <div class="modal-container modal-sm">
+            <div class="modal-header">
+                <h2><i class="fas fa-info-circle"></i> Device Info</h2>
+                <button type="button" class="modal-close" id="info-modal-close" title="Close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="info-modal-body">
+                <div class="modal-loading"><div class="spinner-circle"></div><p>Loading info...</p></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="static/js/script.js"></script>
+    <script src="static/libs/leaflet/leaflet.js"></script>
+    <script src="static/js/geofences.js"></script>
+</body>
+</html>
