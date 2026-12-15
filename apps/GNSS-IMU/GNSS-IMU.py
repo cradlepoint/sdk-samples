@@ -1,6 +1,7 @@
 """
-A reference application to access GNSS on the IBR1700.
-See the readme.txt for more details.
+A reference application to access GNSS and IMU data on routers with a GNSS module
+(IBR1700, R1900, R2400, and others).
+See the readme.md for more details.
 
 """
 

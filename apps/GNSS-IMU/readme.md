@@ -1,9 +1,9 @@
-# ibr1700_gnss
-Demonstrates accessing the gyroscope and accelerometer data in the IBR1700 by reading from the GNSS socket. The app sends the ALL and IMU commands and then logs what it reads from the GNSS socket.
+# GNSS-IMU
+Demonstrates accessing the gyroscope and accelerometer (IMU) data on routers with a GNSS module by reading from the GNSS socket. The app sends the ALL and IMU commands and then logs what it reads from the GNSS socket.
 
 ## Requirements
 
-- IBR1700
+- A router with a GNSS module, such as the IBR1700, R1900, or R2400
 - GPS Antenna
 - GPS enabled on the device
 
