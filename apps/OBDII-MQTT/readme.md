@@ -1,9 +1,9 @@
-# ibr1700_obdII
-Demonstrates how to subscribe to OBD-II vehicle diagnostic PIDs via the IBR1700's internal MQTT broker. The app receives real-time vehicle data (speed, RPM, fuel level, etc.) and logs it.
+# OBDII-MQTT
+Subscribes to OBD-II vehicle diagnostic PIDs via the router's internal MQTT broker. Works on the IBR900, IBR1700, R920, R980, R1900, R2400, and any router that supports OBD-II. The app receives real-time vehicle data (speed, RPM, fuel level, etc.) and logs it.
 
 ## How It Works
 
-The IBR1700 router with an OBD-II adapter publishes vehicle diagnostic data to an internal MQTT broker. This app connects to that broker and subscribes to all available OBD-II PID topics. When PID values are published, the app's callback logs the topic and payload.
+A router with an OBD-II adapter publishes vehicle diagnostic data to an internal MQTT broker. This app connects to that broker and subscribes to all available OBD-II PID topics. When PID values are published, the app's callback logs the topic and payload.
 
 ## Supported PIDs
 
@@ -21,10 +21,10 @@ See `settings.py` for the full list of MQTT topic paths.
 
 ## Requirements
 
-- IBR1700 router
-- OBD-II Adapter Kit (Part #170758-000)
+- A router that supports OBD-II: IBR900, IBR1700, R920, R980, R1900, R2400, or any other OBD-II capable model
+- The OBD-II adapter or cable for your router model (IBR1700: Adapter Kit, Part #170758-000)
 - Vehicle with OBD-II port, or an OBD-II simulator
-- OBD-II and desired PIDs enabled in the IBR1700: System > Administration > OBD-II
+- OBD-II and desired PIDs enabled in the router: System > Administration > OBD-II
 - Router firmware 7.26 or later
 
 ## Configuration

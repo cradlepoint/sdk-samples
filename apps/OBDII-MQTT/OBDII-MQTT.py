@@ -1,5 +1,8 @@
 """
-Use MQTT and subscribe to the IBR1700 OBD-II PIDs
+OBDII-MQTT: subscribe to the router's OBD-II PIDs over its internal MQTT broker.
+
+Works on any Ericsson Cradlepoint router with OBD-II support, including the
+IBR900, IBR1700, R920, R980, R1900 and R2400.
 Reference: https://www.eclipse.org/paho/clients/python/docs/
 
 This app does the following:
