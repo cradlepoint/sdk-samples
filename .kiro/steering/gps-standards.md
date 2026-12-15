@@ -11,7 +11,7 @@ description: "GPS, GNSS, NMEA sentence parsing and RTK/NTRIP corrections: pynmea
 - **NMEA data sources on the router**:
   - `status/gps/nmea` — array of current NMEA sentences
   - `status/gps/devices/{mdm_uid}/current_nmea` — per-modem NMEA sentences
-  - GNSS daemon — TCP socket on `127.0.0.1:17488`. Not IBR1700-only: verified on R2400 (NCOS 7.26.100). Send `NMEA\r\n` for live sentences (history burst first), `ALL\r\n` for everything including 10 Hz IMU (see `ibr1700_gnss` app)
+  - GNSS daemon — TCP socket on `127.0.0.1:17488`. Not IBR1700-only: verified on R2400 (NCOS 7.26.100). Send `NMEA\r\n` for live sentences (history burst first), `ALL\r\n` for everything including 10 Hz IMU (see `GNSS-IMU` app)
 - **For anything timing-sensitive (NTP, epoch alignment), read the GNSS socket with `ALL\r\n`, not `status/gps/nmea`** - the socket's `$PCPTMDBG,UTC Time Tag <fix_ut> system time <sys_ut>` line gives the daemon's own uptime for each fix plus its processing clock, so you can remove the socket transport delay exactly (`mono - sys_ut` is a constant ~95 ms offset between app `time.monotonic()` and daemon uptime). The status tree instead publishes 0.7–1.0 s late with a drifting delay and its RMC/ZDA lag GGA/GLL by one epoch. The achievable accuracy is ±3 ms vs true time after subtracting a fixed ~141 ms receiver+daemon fix latency. See `docs/ncos-api/status/gps.md` and `apps/NTP_GPS/`
 - **NEVER manually split NMEA sentences by comma** - use pynmeagps for proper checksum validation and typed field access
 - **`PCPTMINR` is a proprietary Cradlepoint NMEA sentence** - it appears in `status/gps/nmea` and pynmeagps will raise "Unknown msgID". This is expected — catch the exception and skip it silently
