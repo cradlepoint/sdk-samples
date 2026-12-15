@@ -1,189 +1,456 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Cradlepoint Installer</title>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%233a3a3a'/><rect x='7' y='18' width='4' height='7' rx='1' fill='%23fff'/><rect x='14' y='13' width='4' height='12' rx='1' fill='%23fff'/><rect x='21' y='8' width='4' height='17' rx='1' fill='%23fff'/></svg>">
-  <link rel="stylesheet" href="w3.css">
-  <link rel="stylesheet" href="w3-theme-blue-grey.css">
-  <style>
-    .modal-overlay {
-      display: none;
-      position: fixed;
-      top: 0; left: 0;
-      width: 100%; height: 100%;
-      background: rgba(0,0,0,0.5);
-      z-index: 1000;
-      justify-content: center;
-      align-items: center;
-    }
-    .modal-overlay.active { display: flex; }
-    .modal-box {
-      background: #fff;
-      border-radius: 8px;
-      padding: 32px;
-      min-width: 280px;
-      max-width: 400px;
-      text-align: center;
-      box-shadow: 0 4px 24px rgba(0,0,0,0.3);
-    }
-    .modal-box .icon { font-size: 48px; margin-bottom: 12px; }
-    .modal-box .icon.success { color: #4caf50; }
-    .modal-box .icon.error { color: #f44336; }
-    .modal-box .icon.info { color: #2196f3; }
-    .modal-box h3 { margin: 8px 0 16px; white-space: pre-line; }
-    .modal-box .progress {
-      height: 4px;
-      background: #ddd;
-      border-radius: 2px;
-      overflow: hidden;
-      margin-top: 12px;
-    }
-    .modal-box .progress-bar {
-      height: 100%;
-      background: #2196f3;
-      width: 0%;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Installer</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%233a3a3a'/><rect x='7' y='18' width='4' height='7' rx='1' fill='%23fff'/><rect x='14' y='13' width='4' height='12' rx='1' fill='%23fff'/><rect x='21' y='8' width='4' height='17' rx='1' fill='%23fff'/></svg>">
+    <link rel="stylesheet" type="text/css" href="static/css/style.css" />
+    <link href="static/libs/font-awesome.min.css" rel="stylesheet">
+    <style>
+        /* App-specific layout on top of the template design system */
+        .content-area { margin-left: 0 !important; padding: 0.75rem 1rem; }
+        .content-panel { max-width: 1100px; margin: 0 auto; }
+        .logo-section { flex-direction: row; align-items: baseline; gap: 0.75rem; }
+        .header-content { padding: 0.5rem 1.25rem; }
+        #app-title { font-size: 1.5rem; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; align-items: start; }
+        .span2 { grid-column: 1 / -1; }
+        .grid .element-example { padding: 0.9rem 1rem; }
+        .grid .element-example:hover { transform: none; box-shadow: var(--shadow-lg); }
+
+        .card-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.5rem; }
+        .card-head h3 { font-size: 1rem; display: flex; align-items: center; gap: 0.5rem; color: var(--text-primary); }
+        .card-head h3 i { color: var(--primary-color); }
+
+        .pill { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.15rem 0.65rem; border-radius: 999px;
+                font-size: 0.75rem; font-weight: 600; border: 1px solid var(--border-color); color: var(--text-secondary);
+                background: var(--chip-surface); white-space: nowrap; max-width: 60%; overflow: hidden; text-overflow: ellipsis; }
+        .pill.q4 { color: var(--success-color); border-color: var(--success-color); }
+        .pill.q3 { color: var(--info-color); border-color: var(--info-color); }
+        .pill.q2 { color: var(--warning-color); border-color: var(--warning-color); }
+        .pill.q1 { color: var(--danger-color); border-color: var(--danger-color); }
+
+        .metric-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; }
+        .metric { background: var(--chip-surface); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 0.55rem 0.8rem; }
+        .metric-label { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.04em; color: var(--text-secondary); text-transform: uppercase; }
+        .metric-value { font-size: 1.5rem; font-weight: 700; color: var(--text-primary); line-height: 1.2; margin: 0.1rem 0 0.35rem; }
+        .metric-value small { font-size: 0.75rem; font-weight: 500; color: var(--text-secondary); margin-left: 0.25rem; }
+        .meter { height: 5px; border-radius: 3px; background: var(--border-color); overflow: hidden; }
+        .meter > span { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--text-light); transition: width 0.4s ease, background 0.4s ease; }
+        .meter > span.q4 { background: var(--success-color); }
+        .meter > span.q3 { background: var(--info-color); }
+        .meter > span.q2 { background: var(--warning-color); }
+        .meter > span.q1 { background: var(--danger-color); }
+        .empty-note { grid-column: 1 / -1; text-align: center; color: var(--text-secondary); font-size: 0.8125rem; }
+
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+        .form-field { margin-bottom: 0.6rem; }
+        .form-field label { font-size: 0.8125rem; margin-bottom: 0.25rem; }
+        .form-input { font-size: 1rem; padding: 0.55rem 0.75rem; }
+        .form-input:disabled { opacity: 0.55; cursor: not-allowed; }
+        .input-row { position: relative; }
+        .input-row .form-input { padding-right: 2.75rem; }
+        .reveal { position: absolute; right: 0.15rem; top: 50%; transform: translateY(-50%); border: none; background: none;
+                  color: var(--text-secondary); cursor: pointer; padding: 0.5rem; font-size: 1rem; }
+        .field-error { color: var(--danger-color); font-size: 0.8125rem; margin-top: 0.25rem; }
+        .field-error:empty { display: none; }
+
+        .btn { justify-content: center; min-height: 42px; padding: 0.55rem 1.25rem; }
+        .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+        .btn-block { width: 100%; }
+
+        /* Slim installer-access bar */
+        .gate { display: flex; align-items: center; gap: 0.9rem; }
+        .gate .card-head { margin: 0; flex: 0 0 auto; gap: 0.9rem; }
+        .gate form { flex: 1; display: flex; align-items: center; gap: 0.6rem; }
+        .gate .input-row { flex: 1; }
+        .gate .field-error { flex: 0 0 auto; margin: 0; max-width: 11rem; }
+
+        .lockable.is-locked .lock-body { opacity: 0.45; pointer-events: none; }
+        .ssid-chip { max-width: 60%; }
+
+        .running { display: none; align-items: center; gap: 0.75rem; margin-top: 0.75rem; padding: 0.7rem 0.9rem; border-radius: var(--radius-lg);
+                   background: var(--chip-surface); border: 1px solid var(--border-color); color: var(--text-secondary); font-size: 0.8125rem; }
+        .running.show { display: flex; }
+        .running .spinner-circle { flex: 0 0 auto; }
+        .results { display: none; margin-top: 0.75rem; }
+        .results.show { display: block; }
+        .result-big { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-bottom: 0.6rem; }
+        .result-big .metric-value { font-size: 1.85rem; margin-bottom: 0; }
+        .result-meta { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+        .chip { font-size: 0.75rem; color: var(--text-secondary); background: var(--chip-surface); border: 1px solid var(--border-color);
+                border-radius: 999px; padding: 0.15rem 0.65rem; }
+        .chip b { color: var(--text-primary); font-weight: 600; }
+
+        @media (max-width: 800px) {
+            .grid { grid-template-columns: 1fr; gap: 0.65rem; }
+            .form-row { grid-template-columns: 1fr; }
+            .metric-grid { grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
+            .content-area { padding: 0.6rem; padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+            .header-content { padding: 0.5rem 0.9rem; flex-wrap: nowrap; }
+            #app-title { font-size: 1.35rem; }
+            .dark-mode-toggle { min-width: 44px; min-height: 44px; }
+            .grid .element-example { padding: 0.85rem; }
+
+            /* Installer access: title row, then full-width field and button */
+            .gate { flex-direction: column; align-items: stretch; gap: 0.6rem; }
+            .gate .card-head { justify-content: space-between; }
+            .gate form { flex-direction: column; align-items: stretch; flex: none; width: 100%; }
+            .gate .field-error { max-width: none; }
+            .gate .btn { width: 100%; }
+
+            /* Big touch targets; 16px+ text stops iOS zooming on focus */
+            .form-input { min-height: 46px; font-size: 1rem; }
+            .reveal { padding: 0.75rem; }
+            .btn { min-height: 48px; font-size: 1rem; }
+            .result-big .metric-value { font-size: 1.7rem; }
+            .pill { max-width: 55%; }
+            .toast-container { top: 0.5rem; left: 0.5rem; right: 0.5rem; }
+        }
+        @media (max-width: 360px) {
+            .metric-value { font-size: 1.3rem; }
+            .logo-section .app-version { display: none; }
+        }
+        @media (hover: none) {
+            .btn:hover, .btn-primary:hover, .btn-success:hover { transform: none; }
+        }
+    </style>
 </head>
-<body class="w3-content" style="max-width:1300px; background-color: #3b4146">
-  <div class="w3-half w3-theme-d3 w3-container" style="height:700px">
-    <div class="w3-padding-32 w3-theme-l3 w3-padding-large">
-      <form class="w3-container w3-card w3-theme-l4 w3-padding-32" id="main_form">
-        <fieldset>
-        <legend><h3>WiFi Settings</h3></legend>
-          Current SSID:<br><div id="ssid"><h4>{{current_ssid}}</h4></div>
-        <label for="wifi_ssid">Set WiFi SSID:</label><br>
-        <input name="wifi_ssid" type="text" maxlength="32" autocomplete="name" style="width:50%" id="wifi_ssid"><br>
-        <label for="wifi_password">Set WiFi Password:</label><br>
-        <input name="wifi_password" type="password" minlength="8" maxlength="64" autocomplete="current-password" style="width:50%" id="wifi_password"><br>
-        <br>
-        <label for="password_entered">Installer Password:</label><br>
-        <input name="password_entered" type="password" maxlength="64" autocomplete="current-password" style="width:50%" id="password_entered" required><br>
-        </fieldset>
-        <button type="button" id="save_button" onclick="saveSettings()" style="float: left"> Save Settings </button>
-        <button type="button" id="speedtest_button" onclick="runSpeedtest()" style="float: right"> Run Speedtest </button>
-        <button type="button" id="signal_monitor_button" onclick="window.location.href='/signal'" style="float: right; margin-right: 10px;"> Signal Monitor </button>
-      </form>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <div class="header-content">
+                <div class="logo-section">
+                    <h1 id="app-title">Installer</h1>
+                    <span class="app-version" id="app-version"></span>
+                </div>
+                <div class="header-actions">
+                    <button type="button" class="dark-mode-toggle" id="dark-mode-toggle" title="Toggle Dark Mode">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="app-main">
+            <div class="content-area">
+                <div class="content-panel" id="content-panel">
+                    <!-- The template calls showElement('homepage'), so the single page keeps this id -->
+                    <section class="element-section active" id="homepage">
+                        <div class="grid">
+
+                            <!-- Cellular signal -->
+                            <div class="element-example span2">
+                                <div class="card-head">
+                                    <h3><i class="fas fa-signal"></i> Cellular Signal</h3>
+                                    <span class="pill" id="signal-pill">Checking...</span>
+                                </div>
+                                <div class="metric-grid" id="signal-grid">
+                                    <div class="metric" data-metric="rsrp">
+                                        <div class="metric-label">RSRP</div>
+                                        <div class="metric-value"><span class="v">--</span><small>dBm</small></div>
+                                        <div class="meter"><span></span></div>
+                                    </div>
+                                    <div class="metric" data-metric="sinr">
+                                        <div class="metric-label">SINR</div>
+                                        <div class="metric-value"><span class="v">--</span><small>dB</small></div>
+                                        <div class="meter"><span></span></div>
+                                    </div>
+                                    <div class="metric" data-metric="rsrq">
+                                        <div class="metric-label">RSRQ</div>
+                                        <div class="metric-value"><span class="v">--</span><small>dB</small></div>
+                                        <div class="meter"><span></span></div>
+                                    </div>
+                                    <div class="metric" data-metric="rssi">
+                                        <div class="metric-label">RSSI</div>
+                                        <div class="metric-value"><span class="v">--</span><small>dBm</small></div>
+                                        <div class="meter"><span></span></div>
+                                    </div>
+                                    <div class="empty-note" id="signal-note" style="display:none"></div>
+                                </div>
+                            </div>
+
+                            <!-- Installer password -->
+                            <div class="element-example span2 gate" id="gate-card">
+                                <div class="card-head">
+                                    <h3><i class="fas fa-lock" id="gate-icon"></i> Installer Access</h3>
+                                    <span class="pill" id="gate-pill">Locked</span>
+                                </div>
+                                <form id="gate-form" autocomplete="off">
+                                    <div class="input-row">
+                                        <input class="form-input" type="password" id="password_entered" maxlength="64"
+                                               autocomplete="current-password" aria-label="Installer password"
+                                               placeholder="Password (default: serial number)">
+                                        <button type="button" class="reveal" data-reveal="password_entered" title="Show or hide" aria-label="Show or hide password">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    </div>
+                                    <div class="field-error" id="gate-error"></div>
+                                    <button type="submit" class="btn btn-primary" id="unlock-btn"><i class="fas fa-unlock"></i> Unlock</button>
+                                </form>
+                            </div>
+
+                            <!-- WiFi -->
+                            <div class="element-example lockable is-locked" id="wifi-card">
+                                <div class="card-head">
+                                    <h3><i class="fas fa-wifi"></i> WiFi</h3>
+                                    <span class="pill ssid-chip" title="Current network">Current: <span id="current-ssid">--</span></span>
+                                </div>
+                                <div class="lock-body">
+                                    <form id="wifi-form" autocomplete="off">
+                                      <div class="form-row">
+                                        <div class="form-field">
+                                            <label for="wifi_ssid">New SSID</label>
+                                            <input class="form-input" type="text" id="wifi_ssid" enterkeyhint="next" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false">
+                                        </div>
+                                        <div class="form-field">
+                                            <label for="wifi_password">New password (8-63)</label>
+                                            <div class="input-row">
+                                                <input class="form-input" type="password" id="wifi_password" minlength="8" maxlength="63" autocomplete="new-password">
+                                                <button type="button" class="reveal" data-reveal="wifi_password" title="Show or hide" aria-label="Show or hide password">
+                                                    <i class="fas fa-eye"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                      </div>
+                                        <div class="field-error" id="wifi-error"></div>
+                                        <button type="submit" class="btn btn-primary btn-block" id="save-btn"><i class="fas fa-save"></i> Save WiFi Settings</button>
+                                    </form>
+                                </div>
+                            </div>
+
+                            <!-- Speedtest -->
+                            <div class="element-example lockable is-locked" id="speed-card">
+                                <div class="card-head">
+                                    <h3><i class="fas fa-tachometer-alt"></i> Speedtest</h3>
+                                    <span class="pill" id="engine-pill"></span>
+                                </div>
+                                <div class="lock-body">
+                                    <button type="button" class="btn btn-success btn-block" id="speed-btn"><i class="fas fa-play"></i> Run Speedtest</button>
+                                    <div class="running" id="speed-running">
+                                        <div class="spinner-circle"></div>
+                                        <div>Testing your connection. This can take up to a minute.</div>
+                                    </div>
+                                    <div class="results" id="speed-results">
+                                        <div class="result-big">
+                                            <div class="metric">
+                                                <div class="metric-label"><i class="fas fa-arrow-down"></i> Download</div>
+                                                <div class="metric-value"><span id="r-down">--</span><small>Mbps</small></div>
+                                            </div>
+                                            <div class="metric">
+                                                <div class="metric-label"><i class="fas fa-arrow-up"></i> Upload</div>
+                                                <div class="metric-value"><span id="r-up">--</span><small>Mbps</small></div>
+                                            </div>
+                                        </div>
+                                        <div class="result-meta" id="r-meta"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
     </div>
-  </div>
 
-  <div class="modal-overlay" id="modal">
-    <div class="modal-box">
-      <div class="icon" id="modal-icon"></div>
-      <h3 id="modal-title"></h3>
-      <div class="progress" id="modal-progress" style="display:none">
-        <div class="progress-bar" id="modal-progress-bar"></div>
-      </div>
-    </div>
-  </div>
+    <div class="toast-container" id="toast-container"></div>
 
-  <script>
-    var modalTimer = null;
+    <script src="static/js/script.js"></script>
+    <script>
+    (function () {
+        'use strict';
+        var $ = function (id) { return document.getElementById(id); };
+        var password = '';       // held in memory only, never stored
+        var unlocked = false;
 
-    function showModal(title, type, duration) {
-      var modal = document.getElementById('modal');
-      var icon = document.getElementById('modal-icon');
-      var titleEl = document.getElementById('modal-title');
-      var progress = document.getElementById('modal-progress');
-      var bar = document.getElementById('modal-progress-bar');
-
-      icon.className = 'icon ' + type;
-      if (type === 'success') {
-        icon.textContent = '\u2713';
-      } else if (type === 'error') {
-        icon.textContent = '\u2717';
-      } else {
-        icon.textContent = '\u2139';
-      }
-      titleEl.textContent = title;
-      modal.className = 'modal-overlay active';
-
-      if (modalTimer) { clearTimeout(modalTimer); modalTimer = null; }
-      progress.style.display = 'none';
-      bar.style.width = '0%';
-
-      if (duration) {
-        progress.style.display = 'block';
-        bar.style.transition = 'width ' + duration + 'ms linear';
-        setTimeout(function() { bar.style.width = '100%'; }, 10);
-        modalTimer = setTimeout(function() { hideModal(); }, duration);
-      }
-    }
-
-    function hideModal() {
-      document.getElementById('modal').className = 'modal-overlay';
-      if (modalTimer) { clearTimeout(modalTimer); modalTimer = null; }
-    }
-
-    function getFormData() {
-      var form = document.getElementById('main_form');
-      var inputs = form.querySelectorAll('input[name]');
-      var params = [];
-      for (var i = 0; i < inputs.length; i++) {
-        params.push(encodeURIComponent(inputs[i].name) + '='
-                     + encodeURIComponent(inputs[i].value));
-      }
-      return params.join('&');
-    }
-
-    function saveSettings() {
-      var xhr = new XMLHttpRequest();
-      xhr.open('POST', '/save', true);
-      xhr.setRequestHeader('Content-Type',
-                           'application/x-www-form-urlencoded');
-      xhr.onload = function() {
-        if (xhr.status === 200) {
-          var result = JSON.parse(xhr.responseText);
-          if (result.success) {
-            document.getElementById('ssid').innerHTML =
-              '<h4>' + result.current_ssid + '</h4>';
-            showModal(result.result, 'success', 2000);
-          } else {
-            showModal(result.result, 'error', 2000);
-          }
-        } else {
-          showModal('Server error', 'error', 2000);
+        function toast(msg, type) {
+            if (window.webAppTemplate) { window.webAppTemplate.showToast(msg, type || 'info', 3500); }
         }
-      };
-      xhr.onerror = function() {
-        showModal('Connection error', 'error', 2000);
-      };
-      xhr.send(getFormData());
-    }
 
-    function runSpeedtest() {
-      showModal('Running Speedtest!\nPlease wait...', 'info', 60000);
-      var xhr = new XMLHttpRequest();
-      xhr.open('POST', '/speedtest', true);
-      xhr.setRequestHeader('Content-Type',
-                           'application/x-www-form-urlencoded');
-      xhr.onload = function() {
-        if (xhr.status === 200) {
-          var result = JSON.parse(xhr.responseText);
-          if (result.success) {
-            hideModal();
-            showModal(result.result, 'success', 0);
-            document.getElementById('modal').onclick = function() {
-              hideModal();
-              document.getElementById('modal').onclick = null;
-            };
-          } else {
-            hideModal();
-            showModal(result.result, 'error', 2000);
-          }
-        } else {
-          hideModal();
-          showModal('Server error', 'error', 2000);
+        function post(url, data) {
+            return fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            }).then(function (r) {
+                if (!r.ok) { throw new Error('Server error'); }
+                return r.json();
+            });
         }
-      };
-      xhr.onerror = function() {
-        hideModal();
-        showModal('Connection error', 'error', 2000);
-      };
-      xhr.send(getFormData());
-    }
-  </script>
+
+        function setBusy(btn, busy) { btn.disabled = busy; }
+
+        // ---------- Signal ----------
+        // Thresholds follow common LTE/5G rules of thumb. level: 4 excellent .. 1 poor
+        var SIGNAL = {
+            rsrp: { min: -140, max: -70, cuts: [-80, -90, -100], dec: 0 },
+            sinr: { min: -10,  max: 30,  cuts: [20, 13, 0],      dec: 1 },
+            rsrq: { min: -25,  max: -3,  cuts: [-10, -15, -20],  dec: 1 },
+            rssi: { min: -120, max: -50, cuts: [-65, -75, -85],  dec: 0 }
+        };
+        var LEVEL_TEXT = { 4: 'Excellent', 3: 'Good', 2: 'Fair', 1: 'Poor' };
+
+        function level(key, v) {
+            var c = SIGNAL[key].cuts;
+            return v >= c[0] ? 4 : v >= c[1] ? 3 : v >= c[2] ? 2 : 1;
+        }
+
+        function renderSignal(d) {
+            var pill = $('signal-pill'), note = $('signal-note');
+            var levels = [];
+            Object.keys(SIGNAL).forEach(function (key) {
+                var box = document.querySelector('[data-metric="' + key + '"]');
+                var val = box.querySelector('.v'), bar = box.querySelector('.meter > span');
+                var n = d[key] === null || d[key] === undefined ? NaN : parseFloat(d[key]);
+                bar.className = '';
+                if (!d.available || isNaN(n)) {
+                    val.textContent = '--'; bar.style.width = '0';
+                    return;
+                }
+                var cfg = SIGNAL[key], q = level(key, n);
+                var pct = Math.max(4, Math.min(100, (n - cfg.min) / (cfg.max - cfg.min) * 100));
+                val.textContent = n.toFixed(cfg.dec);
+                bar.style.width = pct + '%';
+                bar.className = 'q' + q;
+                if (key === 'rsrp' || key === 'sinr' || (key === 'rssi')) { levels.push(q); }
+            });
+            if (!d.available) {
+                pill.className = 'pill'; pill.textContent = 'No cellular WAN';
+                note.style.display = 'block';
+                note.textContent = 'The primary connection is not cellular, so there are no signal readings.';
+            } else if (!levels.length) {
+                pill.className = 'pill'; pill.textContent = 'Waiting for data';
+                note.style.display = 'none';
+            } else {
+                // Rate by RSRP and SINR when present, else by RSSI
+                var rated = levels.length > 1 ? levels.slice(0, 2) : levels;
+                var worst = Math.min.apply(null, rated);
+                pill.className = 'pill q' + worst; pill.textContent = LEVEL_TEXT[worst];
+                note.style.display = 'none';
+            }
+        }
+
+        function pollSignal() {
+            if (document.hidden) { return; }
+            fetch('/api/signal', { cache: 'no-store' })
+                .then(function (r) { return r.json(); })
+                .then(renderSignal)
+                .catch(function () {
+                    var pill = $('signal-pill'); pill.className = 'pill'; pill.textContent = 'Offline';
+                });
+        }
+
+        // ---------- Lock / unlock ----------
+        function setLocked(locked) {
+            unlocked = !locked;
+            ['wifi-card', 'speed-card'].forEach(function (id) {
+                $(id).classList.toggle('is-locked', locked);
+            });
+            $('gate-pill').textContent = locked ? 'Locked' : 'Unlocked';
+            $('gate-pill').className = 'pill' + (locked ? '' : ' q4');
+            $('gate-icon').className = 'fas ' + (locked ? 'fa-lock' : 'fa-lock-open');
+            $('unlock-btn').innerHTML = locked
+                ? '<i class="fas fa-unlock"></i> Unlock'
+                : '<i class="fas fa-lock"></i> Lock';
+            $('password_entered').disabled = !locked;
+            if (!locked) { $('gate-error').textContent = ''; }
+        }
+
+        $('gate-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            if (unlocked) { password = ''; $('password_entered').value = ''; setLocked(true); return; }
+            var pw = $('password_entered').value;
+            if (!pw) { $('gate-error').textContent = 'Enter the installer password.'; return; }
+            var btn = $('unlock-btn'); setBusy(btn, true);
+            post('/api/unlock', { password_entered: pw }).then(function (res) {
+                if (res.success) { password = pw; setLocked(false); toast('Unlocked', 'success'); }
+                else { $('gate-error').textContent = res.result; }
+            }).catch(function () {
+                $('gate-error').textContent = 'Could not reach the router.';
+            }).then(function () { setBusy(btn, false); });
+        });
+
+        // ---------- WiFi ----------
+        function loadStatus() {
+            fetch('/api/status', { cache: 'no-store' }).then(function (r) { return r.json(); })
+                .then(function (d) {
+                    $('current-ssid').textContent = d.ssid || 'Not set';
+                    $('engine-pill').textContent = d.engine ? d.engine + ' engine' : '';
+                }).catch(function () {});
+        }
+
+        $('wifi-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var ssid = $('wifi_ssid').value.trim(), pw = $('wifi_password').value;
+            var err = $('wifi-error');
+            if (!ssid) { err.textContent = 'Enter a network name.'; return; }
+            if (pw.length < 8 || pw.length > 63) { err.textContent = 'Password must be 8 to 63 characters.'; return; }
+            err.textContent = '';
+            var btn = $('save-btn'); setBusy(btn, true);
+            post('/api/save', { wifi_ssid: ssid, wifi_password: pw, password_entered: password })
+                .then(function (res) {
+                    if (res.success) {
+                        $('current-ssid').textContent = res.current_ssid;
+                        $('wifi_ssid').value = ''; $('wifi_password').value = '';
+                        toast(res.result, 'success');
+                    } else {
+                        err.textContent = res.result; toast(res.result, 'error');
+                    }
+                }).catch(function () { toast('Connection error', 'error'); })
+                .then(function () { setBusy(btn, false); });
+        });
+
+        // ---------- Speedtest ----------
+        function metaChip(label, value) {
+            var d = document.createElement('span'); d.className = 'chip';
+            d.appendChild(document.createTextNode(label + ': '));
+            var v = document.createElement('b'); v.textContent = value;
+            d.appendChild(v);
+            return d;
+        }
+
+        $('speed-btn').addEventListener('click', function () {
+            var btn = $('speed-btn');
+            setBusy(btn, true);
+            $('speed-results').classList.remove('show');
+            $('speed-running').classList.add('show');
+            post('/api/speedtest', { password_entered: password }).then(function (res) {
+                if (!res.success) { toast(res.result, 'error'); return; }
+                var s = res.speedtest;
+                $('r-down').textContent = s.download.toFixed(1);
+                $('r-up').textContent = s.upload.toFixed(1);
+                var meta = $('r-meta'); meta.textContent = '';
+                if (s.ping !== undefined) { meta.appendChild(metaChip('Ping', s.ping + ' ms')); }
+                if (s.isp) { meta.appendChild(metaChip('Carrier', s.isp)); }
+                if (s.server) { meta.appendChild(metaChip('Server', s.server)); }
+                meta.appendChild(metaChip('Engine', s.engine));
+                $('speed-results').classList.add('show');
+            }).catch(function () { toast('Connection error', 'error'); })
+              .then(function () {
+                  $('speed-running').classList.remove('show');
+                  setBusy(btn, false);
+              });
+        });
+
+        // ---------- Show / hide password ----------
+        document.querySelectorAll('[data-reveal]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                var input = $(b.getAttribute('data-reveal'));
+                var show = input.type === 'password';
+                input.type = show ? 'text' : 'password';
+                b.querySelector('i').className = show ? 'fas fa-eye-slash' : 'fas fa-eye';
+            });
+        });
+
+        setLocked(true);
+        loadStatus();
+        pollSignal();
+        setInterval(pollSignal, 3000);
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) { pollSignal(); } });
+    })();
+    </script>
 </body>
 </html>

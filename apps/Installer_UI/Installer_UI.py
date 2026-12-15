@@ -1,37 +1,70 @@
-# Installer_UI - Web UI for installers to configure WiFi and run speedtests.
+# Installer_UI - Web UI for installers to check signal, set WiFi and run speedtests.
 
+import configparser
 import cp
+import hmac
+import http.server
 import json
 import os
 import threading
 import time
-from http.server import SimpleHTTPRequestHandler
 from urllib.parse import parse_qs
 
+_APP_DIR = os.path.dirname(os.path.abspath(__file__))
+_STATIC_DIR = os.path.join(_APP_DIR, 'static')
 
-class AppHandler(SimpleHTTPRequestHandler):
+_MIME_TYPES = {
+    '.html': 'text/html; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.js': 'application/javascript; charset=utf-8',
+    '.svg': 'image/svg+xml',
+    '.json': 'application/json',
+    '.woff': 'font/woff',
+    '.woff2': 'font/woff2',
+    '.ttf': 'font/ttf',
+}
+
+# Only one speedtest at a time (it saturates the WAN link)
+_speedtest_lock = threading.Lock()
+
+
+class AppHandler(http.server.BaseHTTPRequestHandler):
     """Handles all HTTP requests for the Installer UI."""
 
     def do_GET(self):
-        """Serve pages and static files."""
+        """Serve the page, JSON status endpoints and static files."""
         try:
-            if self.path == '/' or self.path == '/index.html':
-                self._serve_index()
-            elif self.path == '/signal':
-                self._serve_signal()
+            path = self.path.split('?')[0]
+            if path in ('/', '/index.html', '/signal'):
+                self._serve_file(os.path.join(_APP_DIR, 'index.html'),
+                                 _MIME_TYPES['.html'])
+            elif path == '/api/status':
+                self._send_json(200, {'ssid': get_ssid(),
+                                      'engine': get_engine()})
+            elif path == '/api/signal':
+                self._send_json(200, get_signal_quality())
+            elif path == '/api/info':
+                self._send_json(200, {'app_version': _app_version()})
+            elif path == '/api/help':
+                self._serve_file(os.path.join(_APP_DIR, 'readme.md'),
+                                 'text/plain; charset=utf-8')
+            elif path.startswith('/static/'):
+                self._serve_static(path[len('/static/'):])
             else:
-                SimpleHTTPRequestHandler.do_GET(self)
+                self.send_error(404)
         except Exception as e:
             cp.log('GET error: ' + str(e))
             self._send_json(500, {'success': False, 'result': 'Server error'})
 
     def do_POST(self):
-        """Handle form submissions."""
+        """Handle JSON actions (unlock, save WiFi, speedtest)."""
         try:
             params = self._parse_form()
-            if self.path == '/save':
+            if self.path == '/api/unlock':
+                self._handle_unlock(params)
+            elif self.path in ('/save', '/api/save'):
                 self._handle_save(params)
-            elif self.path == '/speedtest':
+            elif self.path in ('/speedtest', '/api/speedtest'):
                 self._handle_speedtest(params)
             else:
                 self.send_error(404)
@@ -39,147 +72,150 @@ class AppHandler(SimpleHTTPRequestHandler):
             cp.log('POST error: ' + str(e))
             self._send_json(500, {'success': False, 'result': 'Server error'})
 
-    def _serve_index(self):
-        """Render index.html with current SSID."""
-        current_ssid = get_ssid()
-        html = _read_template('index.html')
-        html = html.replace('{{current_ssid}}', str(current_ssid or ''))
-        self._send_html(html)
+    def _check_password(self, params):
+        """Return True if the entered installer password is correct."""
+        entered = params.get('password_entered', '')
+        expected = get_config('installer_password')
+        if entered and expected and hmac.compare_digest(
+                entered.encode('utf-8'), str(expected).encode('utf-8')):
+            return True
+        cp.log('Incorrect installer password entered')
+        return False
 
-    def _serve_signal(self):
-        """Render signal.html with signal quality values."""
-        rssi, sinr, rsrp, rsrq = get_signal_quality()
-        html = _read_template('signal.html')
-        html = html.replace('{{rssi}}', str(rssi or 'N/A'))
-        html = html.replace('{{sinr}}', str(sinr or 'N/A'))
-        html = html.replace('{{rsrp}}', str(rsrp or 'N/A'))
-        html = html.replace('{{rsrq}}', str(rsrq or 'N/A'))
-        self._send_html(html)
+    def _handle_unlock(self, params):
+        """Verify the installer password without changing anything."""
+        if self._check_password(params):
+            self._send_json(200, {'success': True, 'result': 'Unlocked'})
+        else:
+            self._send_json(200, {'success': False,
+                                  'result': 'Incorrect password'})
 
     def _handle_save(self, params):
         """Process WiFi settings save."""
-        installer_password = get_config('installer_password')
         wifi_ssid = params.get('wifi_ssid', '')
         wifi_password = params.get('wifi_password', '')
-        password_entered = params.get('password_entered', '')
-        if not all([wifi_ssid, wifi_password, password_entered]):
-            self._send_json(200, {
-                'success': False,
-                'result': 'Please enter all fields!'
-            })
+        if not self._check_password(params):
+            self._send_json(200, {'success': False,
+                                  'result': 'Incorrect password'})
             return
-        if password_entered == installer_password:
-            cp.log('Installer changed WiFi SSID to ' + wifi_ssid
-                    + ' and password to ' + wifi_password)
-            cp.put('config/wlan/radio/0/bss/0/ssid', wifi_ssid)
-            cp.put('config/wlan/radio/1/bss/0/ssid', wifi_ssid)
-            cp.put('config/wlan/radio/0/bss/0/wpapsk', wifi_password)
-            cp.put('config/wlan/radio/1/bss/0/wpapsk', wifi_password)
-            self._send_json(200, {
-                'success': True,
-                'result': 'Success!\nRestarting WiFi...',
-                'current_ssid': wifi_ssid
-            })
-        else:
-            cp.log('Incorrect password entered')
-            self._send_json(200, {
-                'success': False,
-                'result': 'Incorrect Password!'
-            })
+        if not wifi_ssid or not wifi_password:
+            self._send_json(200, {'success': False,
+                                  'result': 'Enter a network name and password'})
+            return
+        if len(wifi_ssid.encode('utf-8')) > 32:
+            self._send_json(200, {'success': False,
+                                  'result': 'Network name is too long (32 max)'})
+            return
+        if not 8 <= len(wifi_password) <= 63:
+            self._send_json(200, {'success': False,
+                                  'result': 'Password must be 8 to 63 characters'})
+            return
+        cp.log('Installer changed WiFi SSID to ' + wifi_ssid)
+        cp.put('config/wlan/radio/0/bss/0/ssid', wifi_ssid)
+        cp.put('config/wlan/radio/1/bss/0/ssid', wifi_ssid)
+        cp.put('config/wlan/radio/0/bss/0/wpapsk', wifi_password)
+        cp.put('config/wlan/radio/1/bss/0/wpapsk', wifi_password)
+        self._send_json(200, {'success': True,
+                              'result': 'Saved. WiFi is restarting.',
+                              'current_ssid': wifi_ssid})
 
     def _handle_speedtest(self, params):
         """Process speedtest request."""
-        installer_password = get_config('installer_password')
-        password_entered = params.get('password_entered', '')
-        if password_entered == installer_password:
+        if not self._check_password(params):
+            self._send_json(200, {'success': False,
+                                  'result': 'Incorrect password'})
+            return
+        if not _speedtest_lock.acquire(False):
+            self._send_json(200, {'success': False,
+                                  'result': 'A speedtest is already running'})
+            return
+        try:
             result = run_speedtest()
-            self._send_json(200, {
-                'success': True,
-                'result': result
-            })
+        finally:
+            _speedtest_lock.release()
+        if result.get('error'):
+            self._send_json(200, {'success': False,
+                                  'result': result['error']})
         else:
-            cp.log('Incorrect password entered')
-            self._send_json(200, {
-                'success': False,
-                'result': 'Incorrect Password!'
-            })
+            self._send_json(200, {'success': True, 'speedtest': result})
 
     def _parse_form(self):
-        """Parse URL-encoded form data from POST body."""
+        """Parse a JSON or URL-encoded POST body into a flat dict."""
         length = int(self.headers.get('Content-Length', 0))
+        if length <= 0 or length > 65536:
+            return {}
         body = self.rfile.read(length).decode('utf-8')
-        content_type = self.headers.get('Content-Type', '')
-        if 'multipart/form-data' in content_type:
-            return _parse_multipart(body, content_type)
-        parsed = parse_qs(body)
-        return {k: v[0] for k, v in parsed.items()}
+        if 'application/json' in self.headers.get('Content-Type', ''):
+            data = json.loads(body)
+            return {k: str(v) for k, v in data.items()}
+        return {k: v[0] for k, v in parse_qs(body).items()}
 
-    def _send_html(self, html):
-        """Send an HTML response."""
+    def _serve_file(self, file_path, content_type):
+        """Send one file with no caching."""
+        try:
+            with open(file_path, 'rb') as f:
+                body = f.read()
+        except (IOError, OSError):
+            self.send_error(404)
+            return
         self.send_response(200)
-        self.send_header('Content-Type', 'text/html; charset=utf-8')
+        self.send_header('Content-Type', content_type)
+        self.send_header('Content-Length', str(len(body)))
+        self.send_header('Cache-Control', 'no-store')
         self.end_headers()
-        self.wfile.write(html.encode('utf-8'))
+        self.wfile.write(body)
+
+    def _serve_static(self, rel_path):
+        """Serve a file from static/, refusing paths outside it."""
+        full = os.path.realpath(os.path.join(_STATIC_DIR, rel_path))
+        if not full.startswith(os.path.realpath(_STATIC_DIR) + os.sep):
+            self.send_error(404)
+            return
+        ext = os.path.splitext(full)[1].lower()
+        self._serve_file(full, _MIME_TYPES.get(ext,
+                                               'application/octet-stream'))
 
     def _send_json(self, code, data):
         """Send a JSON response."""
+        body = json.dumps(data).encode('utf-8')
         self.send_response(code)
         self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(body)))
+        self.send_header('Cache-Control', 'no-store')
         self.end_headers()
-        self.wfile.write(json.dumps(data).encode('utf-8'))
+        self.wfile.write(body)
 
     def log_message(self, format, *args):
         """Suppress default HTTP logging."""
         pass
 
 
-def _read_template(filename):
-    """Read an HTML template file from the app directory."""
-    app_dir = os.path.dirname(os.path.abspath(__file__))
-    filepath = os.path.join(app_dir, filename)
-    with open(filepath, 'r') as f:
-        return f.read()
-
-
-def _parse_multipart(body, content_type):
-    """Parse multipart/form-data into a dict of field name -> value."""
-    result = {}
-    boundary = ''
-    for part in content_type.split(';'):
-        part = part.strip()
-        if part.startswith('boundary='):
-            boundary = part.split('=', 1)[1]
-            break
-    if not boundary:
-        return result
-    parts = body.split('--' + boundary)
-    for part in parts:
-        if 'Content-Disposition: form-data;' not in part:
-            continue
-        header_body = part.split('\r\n\r\n', 1)
-        if len(header_body) < 2:
-            continue
-        header = header_body[0]
-        value = header_body[1].rstrip('\r\n')
-        name_start = header.find('name="')
-        if name_start == -1:
-            continue
-        name_start += 6
-        name_end = header.find('"', name_start)
-        name = header[name_start:name_end]
-        result[name] = value
-    return result
+def _app_version():
+    """Read the app version from package.ini."""
+    try:
+        config = configparser.ConfigParser()
+        config.read(os.path.join(_APP_DIR, 'package.ini'))
+        section = config.sections()[0]
+        return '{}.{}.{}'.format(config.get(section, 'version_major'),
+                                 config.get(section, 'version_minor'),
+                                 config.get(section, 'version_patch'))
+    except Exception:
+        return ''
 
 
 def run_speedtest():
-    """Run speedtest with Ookla if available, fallback to netperf."""
+    """Run speedtest with Ookla if available, fallback to netperf.
+
+    Returns a dict with engine, download, upload (Mbps), and for Ookla
+    also ping, isp and server. On failure returns {'error': message}.
+    """
     try:
         if has_ookla():
             return run_speedtest_ookla()
         return run_speedtest_netperf()
     except Exception as e:
         cp.log('Speedtest error: ' + str(e))
-        return 'Speedtest failed: ' + str(e)
+        return {'error': 'Speedtest failed: ' + str(e)}
 
 
 OOKLA_BINARIES = ('ookla', 'speedtest', 'speedtest-cli')
@@ -198,6 +234,11 @@ def has_ookla():
     return False
 
 
+def get_engine():
+    """Name of the speedtest engine that will be used."""
+    return 'Ookla' if has_ookla() else 'Netperf'
+
+
 def run_speedtest_ookla():
     """Run speedtest using Ookla binary."""
     from speedtest_ookla import Speedtest
@@ -205,15 +246,18 @@ def run_speedtest_ookla():
     s = Speedtest(timeout=90)
     s.start()
     r = s.results
-    download = '{:.2f}'.format(r.download / 1000 / 1000)
-    upload = '{:.2f}'.format(r.upload / 1000 / 1000)
+    download = round(r.download / 1000 / 1000, 2)
+    upload = round(r.upload / 1000 / 1000, 2)
     cp.log('Ookla Speedtest Complete!')
-    cp.log('Download: ' + download + 'Mb/s  Upload: ' + upload + 'Mb/s')
-    text = ('Carrier: ' + str(r.isp) + '\nServer: '
-            + r.server.get('name', 'Unknown') + '\nDL:' + download
-            + 'Mbps\nUL:' + upload + 'Mbps\nPing:'
-            + '{:.0f}'.format(r.ping) + 'ms')
-    return text
+    cp.log('Download: {}Mb/s  Upload: {}Mb/s'.format(download, upload))
+    return {
+        'engine': 'Ookla',
+        'download': download,
+        'upload': upload,
+        'ping': round(r.ping),
+        'isp': str(r.isp),
+        'server': r.server.get('name', 'Unknown'),
+    }
 
 
 def run_speedtest_netperf():
@@ -221,16 +265,13 @@ def run_speedtest_netperf():
     cp.log('Starting Netperf Speedtest...')
     result = cp.speed_test(duration=10, direction='both')
     if result:
-        dl_mbps = result.get('download_bps', 0) / 1000000
-        ul_mbps = result.get('upload_bps', 0) / 1000000
+        download = round(result.get('download_bps', 0) / 1000000, 2)
+        upload = round(result.get('upload_bps', 0) / 1000000, 2)
         cp.log('Netperf Speedtest Complete!')
-        cp.log('Download: ' + '{:.2f}'.format(dl_mbps) + 'Mb/s  Upload: '
-               + '{:.2f}'.format(ul_mbps) + 'Mb/s')
-        text = ('Engine: Netperf\nDL:' + '{:.2f}'.format(dl_mbps)
-                + 'Mbps\nUL:' + '{:.2f}'.format(ul_mbps) + 'Mbps')
-        return text
+        cp.log('Download: {}Mb/s  Upload: {}Mb/s'.format(download, upload))
+        return {'engine': 'Netperf', 'download': download, 'upload': upload}
     cp.log('Netperf returned no results')
-    return 'Speedtest failed: no results'
+    return {'error': 'Speedtest failed: no results'}
 
 
 def get_ssid():
@@ -253,26 +294,31 @@ def get_config(name):
 
 
 def get_signal_quality():
-    """Get cellular signal quality metrics."""
+    """Get cellular signal metrics of the primary WAN device.
+
+    Returns {'available': bool, 'device': str, and rssi/sinr/rsrp/rsrq}.
+    """
+    out = {'available': False, 'device': None,
+           'rssi': None, 'sinr': None, 'rsrp': None, 'rsrq': None}
     try:
         dev = cp.get('status/wan/primary_device')
-        if dev.startswith('mdm-'):
+        out['device'] = dev
+        if dev and dev.startswith('mdm-'):
             diagnostics = cp.get('status/wan/devices/' + dev
                                  + '/diagnostics')
-            rssi = diagnostics.get('DBM')
-            sinr = diagnostics.get('SINR')
-            rsrp = diagnostics.get('RSRP')
-            rsrq = diagnostics.get('RSRQ')
-            return rssi, sinr, rsrp, rsrq
+            out['rssi'] = diagnostics.get('DBM')
+            out['sinr'] = diagnostics.get('SINR')
+            out['rsrp'] = diagnostics.get('RSRP')
+            out['rsrq'] = diagnostics.get('RSRQ')
+            out['available'] = True
     except Exception as e:
         cp.log('Signal quality error: ' + str(e))
-    return None, None, None, None
+    return out
 
 
 if __name__ == '__main__':
     cp.log('Starting... edit Installer Password under System > SDK Data.')
-    engine = 'Ookla' if has_ookla() else 'Netperf (built-in)'
-    cp.log('Speedtest engine: ' + engine)
+    cp.log('Speedtest engine: ' + get_engine())
     get_config('installer_password')
     # Port: appdata Installer_UI_web_port, else first free from 8000 (up to 8100) (saved).
     cp.start_web_server(AppHandler)

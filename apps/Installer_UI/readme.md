@@ -1,9 +1,6 @@
 # Installer_UI
 Installer_UI provides a simple web interface for installers to configure WiFi settings and run speedtests on the router.
 
-<img width="400" height="867" alt="image" src="https://github.com/user-attachments/assets/b06ef028-2851-44e9-84d1-d08238f89e23" />
-<img width="400" height="867" alt="image" src="https://github.com/user-attachments/assets/586d15cb-cf9a-4485-87d4-c18445ad89ab" />
-
 ## Access
 
 The web interface port is shown in the app log at startup (usually 8000). If 8000 is taken, the app uses the next free port and saves it in the `Installer_UI_web_port` SDK Data field. Access it by:
@@ -14,9 +11,11 @@ The startup log shows the port, for example `Bound default port 8000` followed b
 
 ## Features
 
-- **WiFi Configuration**: View current SSID and configure WiFi SSID and password
-- **Speedtest**: Run Ookla speedtests to measure download/upload speeds
-- **Signal Monitor**: View signal quality metrics (RSSI, SINR, RSRP, RSRQ)
+- **Live signal**: RSRP, SINR, RSRQ and RSSI with colored meters and an overall Excellent / Good / Fair / Poor rating, updated every 3 seconds. No password needed.
+- **Installer Access**: Enter the installer password once to unlock WiFi and speedtest. Press Lock when done.
+- **WiFi**: See the current network name, then set a new SSID and password (8 to 63 characters).
+- **Speedtest**: Download, upload, ping, carrier and server (Ookla if present, otherwise the built-in netperf).
+- Works on phones; light and dark mode toggle in the header.
 
 ## Appdata Fields
 
