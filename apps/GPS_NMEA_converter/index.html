@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPS NMEA Converter</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%233a3a3a'/><rect x='7' y='18' width='4' height='7' rx='1' fill='%23fff'/><rect x='14' y='13' width='4' height='12' rx='1' fill='%23fff'/><rect x='21' y='8' width='4' height='17' rx='1' fill='%23fff'/></svg>">
+    <link rel="stylesheet" type="text/css" href="static/css/style.css" />
+    <link href="static/libs/font-awesome.min.css" rel="stylesheet">
+    <style>
+        .app-container { height: 100vh; min-height: 0; }
+        .app-main { min-height: 0; }
+        .content-area { margin-left: 0 !important; padding: .6rem .9rem !important; height: auto !important; min-height: 0; box-sizing: border-box; }
+        .content-panel { max-width: none; padding: 0 !important; height: 100%; }
+        #homepage.active { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+        .app-header { padding-top: .4rem; padding-bottom: .4rem; }
+        .logo-section { flex-direction: row !important; align-items: baseline; gap: .6rem; }
+        .gg-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .6rem; margin-bottom: .75rem; }
+        .gg-tile { padding: .55rem .8rem; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--panel-surface); color: var(--text-primary); min-width: 0; }
+        .gg-tile h3 { margin: 0 0 .15rem; font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; color: var(--text-secondary); }
+        .gg-big { font-size: 1rem; font-weight: 600; word-break: break-word; }
+        .gg-sub { font-size: .72rem; color: var(--text-secondary); margin-top: .1rem; word-break: break-word; }
+        .gg-dot { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; margin-right: .4rem; background: var(--text-light); }
+        .gg-dot.ok { background: var(--success-color); }
+        .gg-dot.warn { background: var(--warning-color); }
+        .gg-dot.bad { background: var(--danger-color); }
+        .gg-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(320px, 28.8rem) minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: .75rem; }
+        .gg-card { display: flex; flex-direction: column; min-height: 0; overflow: hidden; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--panel-surface); color: var(--text-primary); padding: .6rem .8rem; min-width: 0; }
+        .gg-card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: .35rem; }
+        .gg-card-head h3 { margin: 0; font-size: .95rem; }
+        .gg-card-head .btn { padding: .25rem .6rem; font-size: .75rem; }
+        .gg-scroll { flex: 1; min-height: 0; overflow: auto; }
+        .gg-form { flex: 1; min-height: 0; overflow-y: auto; padding-right: .25rem; }
+        .gg-table { width: 100%; border-collapse: collapse; font-size: .75rem; }
+        .gg-table th { text-align: left; color: var(--text-secondary); font-weight: 600; padding: .25rem .4rem; border-bottom: 1px solid var(--border-color); position: sticky; top: 0; background: var(--light-surface); }
+        .gg-table td { padding: .25rem .4rem; border-bottom: 1px solid var(--border-color); vertical-align: top; }
+        .gg-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; word-break: break-all; }
+        .gg-badge { display: inline-block; padding: 0 .4rem; border-radius: 999px; font-size: .68rem; font-weight: 600; border: 1px solid currentColor; white-space: nowrap; }
+        .gg-badge.converted, .gg-badge.sent { color: var(--success-color); }
+        .gg-badge.passed { color: var(--info-color); }
+        .gg-badge.ignored { color: var(--text-secondary); }
+        .gg-badge.filtered { color: var(--warning-color); }
+        .gg-badge.invalid, .gg-badge.failed { color: var(--danger-color); }
+        .gg-empty { color: var(--text-secondary); padding: .75rem .4rem; }
+        .gg-form h4 { margin: .6rem 0 .3rem; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--text-secondary); }
+        .gg-form h4:first-child { margin-top: 0; }
+        .gg-form .form-field { margin-bottom: .45rem; }
+        .gg-form .form-field label { font-size: .75rem; margin-bottom: .15rem; }
+        .gg-form .form-input, .gg-form .form-select { padding: .35rem .5rem; font-size: .8rem; }
+        .gg-hint { font-size: .7rem; color: var(--text-secondary); margin-top: .15rem; }
+        .gg-err { font-size: .7rem; color: var(--danger-color); }
+        .gg-err:empty { display: none; }
+        .gg-r2 { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+        .gg-r3e { display: grid; grid-template-columns: 1.3fr 1fr .8fr; gap: .5rem; }
+        .gg-r3 { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: .5rem; }
+        .gg-toggle { margin: .05rem 0; }
+        .gg-toggle .toggle-switch { gap: .5rem; }
+        .gg-toggle .toggle-label { font-size: .75rem; }
+        .gg-actions { display: flex; gap: .5rem; margin-top: .6rem; }
+        .gg-actions .btn { padding: .35rem .8rem; font-size: .8rem; }
+        @media (max-width: 1250px) {
+            .gg-layout { grid-template-columns: minmax(320px, 28.8rem) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+            .gg-layout > .gg-card:nth-child(1) { grid-row: 1 / span 2; }
+        }
+        @media (max-width: 760px) {
+            .app-container { height: auto; min-height: 100vh; }
+            #homepage.active, .content-panel { height: auto; }
+            .gg-layout { grid-template-columns: 1fr; grid-template-rows: none; }
+            .gg-layout > .gg-card:nth-child(1) { grid-row: auto; }
+            .gg-scroll { flex: none; height: 16rem; }
+            .gg-form { overflow: visible; }
+            .gg-r3 { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <div class="header-content">
+                <div class="logo-section">
+                    <h1 id="app-title">GPS NMEA Converter</h1>
+                    <span class="app-version" id="app-version"></span>
+                </div>
+                <div class="header-actions">
+                    <button type="button" class="header-icon-btn" id="help-btn" title="Help">
+                        <i class="fas fa-question-circle"></i>
+                    </button>
+                    <button type="button" class="header-icon-btn" id="info-btn" title="Device Info">
+                        <i class="fas fa-info-circle"></i>
+                    </button>
+                    <button type="button" class="dark-mode-toggle" id="dark-mode-toggle" title="Toggle Dark Mode">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="app-main">
+            <div class="content-area">
+                <div class="content-panel" id="content-panel">
+                    <section class="element-section active" id="homepage">
+                        <div class="gg-tiles">
+                            <div class="gg-tile">
+                                <h3>Receiving</h3>
+                                <div class="gg-big"><span class="gg-dot" id="rx-dot"></span><span id="rx-state">-</span> <span class="gg-sub" id="rx-detail"></span></div>
+                                <div class="gg-sub" id="rx-clients"></div>
+                            </div>
+                            <div class="gg-tile">
+                                <h3>Server</h3>
+                                <div class="gg-big"><span class="gg-dot" id="tx-dot"></span><span id="tx-state">-</span></div>
+                                <div class="gg-sub"><span id="tx-detail"></span> <span id="tx-queue"></span></div>
+                            </div>
+                            <div class="gg-tile">
+                                <h3>Last Position</h3>
+                                <div class="gg-big" id="fix-pos">-</div>
+                                <div class="gg-sub" id="fix-detail"></div>
+                            </div>
+                            <div class="gg-tile">
+                                <h3>Counters</h3>
+                                <div class="gg-sub" style="font-size:.8rem;margin-top:0">
+                                    Rx <strong id="st-received">0</strong> &middot;
+                                    Conv <strong id="st-converted">0</strong> &middot;
+                                    Sent <strong id="st-sent">0</strong> &middot;
+                                    Fail <strong id="st-send_failed">0</strong> &middot;
+                                    Ign <strong id="st-ignored">0</strong> &middot;
+                                    Bad <strong id="st-invalid">0</strong>
+                                </div>
+                                <div class="gg-sub" id="st-last"></div>
+                            </div>
+                        </div>
+
+                        <div class="gg-layout">
+                            <div class="gg-card">
+                                <div class="gg-card-head"><h3><i class="fas fa-sliders-h"></i> Settings</h3></div>
+                                <form class="gg-form" id="settings-form" autocomplete="off">
+                                    <h4>Receive</h4>
+                                    <div class="gg-r2">
+                                        <div class="form-field">
+                                            <label for="cfg-listen_port">Listen port</label>
+                                            <input class="form-input" type="number" id="cfg-listen_port" min="1" max="65535">
+                                            <div class="gg-err" id="err-listen_port"></div>
+                                        </div>
+                                        <div class="form-field">
+                                            <label for="cfg-listen_protocol">Protocol</label>
+                                            <select class="form-select" id="cfg-listen_protocol">
+                                                <option value="both">TCP + UDP</option>
+                                                <option value="tcp">TCP</option>
+                                                <option value="udp">UDP</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <h4>Server</h4>
+                                    <div class="gg-r3">
+                                        <div class="form-field">
+                                            <label for="cfg-server_host">Host / IP</label>
+                                            <input class="form-input" type="text" id="cfg-server_host" placeholder="empty = don't forward">
+                                            <div class="gg-err" id="err-server_host"></div>
+                                        </div>
+                                        <div class="form-field">
+                                            <label for="cfg-server_port">Port</label>
+                                            <input class="form-input" type="number" id="cfg-server_port" min="1" max="65535">
+                                            <div class="gg-err" id="err-server_port"></div>
+                                        </div>
+                                        <div class="form-field">
+                                            <label for="cfg-server_protocol">Protocol</label>
+                                            <select class="form-select" id="cfg-server_protocol">
+                                                <option value="tcp">TCP</option>
+                                                <option value="udp">UDP</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="gg-r2">
+                                        <div class="form-field">
+                                            <label for="cfg-line_ending">Line ending</label>
+                                            <select class="form-select" id="cfg-line_ending">
+                                                <option value="crlf">CR LF (NMEA)</option>
+                                                <option value="lf">LF</option>
+                                                <option value="none">None (UDP)</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-field">
+                                            <label for="cfg-history_size">Sentences kept</label>
+                                            <input class="form-input" type="number" id="cfg-history_size" min="10" max="500">
+                                            <div class="gg-err" id="err-history_size"></div>
+                                        </div>
+                                    </div>
+
+                                    <h4>Conversion</h4>
+                                    <div class="gg-r3e">
+                                        <div class="form-field">
+                                            <label for="cfg-sentence_types">Sentence types</label>
+                                            <input class="form-input" type="text" id="cfg-sentence_types" placeholder="RMC">
+                                            <div class="gg-err" id="err-sentence_types"></div>
+                                        </div>
+                                        <div class="form-field">
+                                            <label for="cfg-source_talkers">From talkers</label>
+                                            <input class="form-input" type="text" id="cfg-source_talkers" placeholder="GN">
+                                            <div class="gg-err" id="err-source_talkers"></div>
+                                        </div>
+                                        <div class="form-field">
+                                            <label for="cfg-min_interval">Min sec</label>
+                                            <input class="form-input" type="number" id="cfg-min_interval" min="0" max="3600">
+                                            <div class="gg-err" id="err-min_interval"></div>
+                                        </div>
+                                    </div>
+                                    <div class="gg-hint">Types and talkers: comma lists (<code>RMC,GGA</code>, <code>GN,GL</code>) or <code>*</code>. Matching sentences are rewritten to the <code>GP</code> talker (GNRMC becomes GPRMC); everything else is ignored. Min sec is the gap between sends of each type, 0 sends all.</div>
+                                    <div class="gg-toggle">
+                                        <label class="toggle-switch"><input type="checkbox" id="cfg-keep_prefix"><span class="toggle-slider"></span><span class="toggle-label">Keep leading hostname if present (<code>Bus1234,</code>)</span></label>
+                                    </div>
+                                    <div class="gg-toggle">
+                                        <label class="toggle-switch"><input type="checkbox" id="cfg-drop_no_fix"><span class="toggle-slider"></span><span class="toggle-label">Drop sentences with no fix (GGA quality 0, RMC void)</span></label>
+                                    </div>
+
+
+                                    <div class="gg-actions">
+                                        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save</button>
+                                        <button type="button" class="btn btn-secondary" id="defaults-btn"><i class="fas fa-undo"></i> Defaults</button>
+                                    </div>
+                                    <div class="gg-hint" id="settings-note"></div>
+                                </form>
+                            </div>
+
+                            <div class="gg-card">
+                                <div class="gg-card-head">
+                                    <h3><i class="fas fa-download"></i> Received</h3>
+                                    <button type="button" class="btn btn-secondary" id="clear-btn"><i class="fas fa-eraser"></i> Clear</button>
+                                </div>
+                                <div class="gg-scroll">
+                                    <table class="gg-table">
+                                        <thead><tr><th>Time</th><th>Sentence</th><th>Result</th></tr></thead>
+                                        <tbody id="rx-body"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div class="gg-card">
+                                <div class="gg-card-head"><h3><i class="fas fa-upload"></i> Sent</h3></div>
+                                <div class="gg-scroll">
+                                    <table class="gg-table">
+                                        <thead><tr><th>Time</th><th>Sentence</th><th>Result</th></tr></thead>
+                                        <tbody id="tx-body"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Help Modal -->
+    <div class="modal-overlay" id="help-modal">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h2><i class="fas fa-question-circle"></i> Help</h2>
+                <button type="button" class="modal-close" id="help-modal-close" title="Close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="help-modal-body">
+                <div class="modal-loading"><div class="spinner-circle"></div><p>Loading help...</p></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Info Modal -->
+    <div class="modal-overlay" id="info-modal">
+        <div class="modal-container modal-sm">
+            <div class="modal-header">
+                <h2><i class="fas fa-info-circle"></i> Device Info</h2>
+                <button type="button" class="modal-close" id="info-modal-close" title="Close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="info-modal-body">
+                <div class="modal-loading"><div class="spinner-circle"></div><p>Loading info...</p></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="static/js/script.js"></script>
+    <script>
+    (function () {
+        var TEXT_FIELDS = ['server_host', 'source_talkers', 'sentence_types'];
+        var NUM_FIELDS = ['listen_port', 'server_port', 'min_interval', 'history_size'];
+        var SEL_FIELDS = ['listen_protocol', 'server_protocol', 'line_ending'];
+        var BOOL_FIELDS = ['drop_no_fix', 'keep_prefix'];
+        var defaults = {};
+
+        function $(id) { return document.getElementById(id); }
+
+        function toast(msg, type) {
+            if (window.webAppTemplate && window.webAppTemplate.showToast) {
+                window.webAppTemplate.showToast(msg, type || 'info', 4000);
+            }
+        }
+
+        function ago(s) {
+            if (s === null || s === undefined) { return 'never'; }
+            if (s < 2) { return 'just now'; }
+            if (s < 120) { return s + 's ago'; }
+            if (s < 7200) { return Math.floor(s / 60) + 'm ago'; }
+            return Math.floor(s / 3600) + 'h ago';
+        }
+
+        function cell(tr, text, cls) {
+            var td = document.createElement('td');
+            if (cls) { td.className = cls; }
+            td.textContent = text;
+            tr.appendChild(td);
+            return td;
+        }
+
+        function badge(label, cls) {
+            var span = document.createElement('span');
+            span.className = 'gg-badge ' + cls;
+            span.textContent = label;
+            return span;
+        }
+
+        function fillTable(body, rows, cols, emptyText) {
+            body.textContent = '';
+            if (!rows.length) {
+                var tr = document.createElement('tr');
+                var td = cell(tr, emptyText, 'gg-empty');
+                td.colSpan = cols;
+                body.appendChild(tr);
+                return;
+            }
+            rows.forEach(function (r) { body.appendChild(r); });
+        }
+
+        function setDot(id, cls) { $(id).className = 'gg-dot ' + cls; }
+
+        function render(d) {
+            var l = d.listener;
+            $('rx-state').textContent = l.state === 'listening' ? 'Listening' : (l.state === 'error' ? 'Error' : 'Starting');
+            setDot('rx-dot', l.state === 'listening' ? 'ok' : (l.state === 'error' ? 'bad' : 'warn'));
+            $('rx-detail').textContent = l.detail;
+            $('rx-clients').textContent = l.clients.length
+                ? 'TCP clients: ' + l.clients.map(function (c) { return c.addr; }).join(', ')
+                : 'No TCP clients connected';
+
+            var s = d.sender;
+            var labels = { ok: 'Connected', error: 'Error', disabled: 'Not configured', idle: 'Waiting for data' };
+            $('tx-state').textContent = labels[s.state] || s.state;
+            setDot('tx-dot', s.state === 'ok' ? 'ok' : (s.state === 'error' ? 'bad' : (s.state === 'idle' ? 'warn' : '')));
+            $('tx-detail').textContent = s.detail;
+            $('tx-queue').textContent = d.queue ? d.queue + ' waiting to send' : '';
+
+            if (d.fix) {
+                var f = d.fix;
+                $('fix-pos').textContent = f.lat + ', ' + f.lon;
+                $('fix-detail').textContent = (f.kind === 'RMC'
+                    ? 'RMC: ' + f.spd + ' kn, course ' + f.cog
+                    : 'GGA: quality ' + f.quality + ', ' + (f.numSV === '' ? '?' : f.numSV) + ' sats, alt ' + f.alt + ' m') +
+                    ', ' + ago(f.ago);
+            } else {
+                $('fix-pos').textContent = '-';
+                $('fix-detail').textContent = 'No position received yet';
+            }
+
+            ['received', 'converted', 'sent', 'send_failed', 'ignored', 'invalid'].forEach(function (k) {
+                $('st-' + k).textContent = d.stats[k];
+            });
+            $('st-last').textContent = 'Last received ' + ago(d.stats.last_rx_ago) + ', last sent ' + ago(d.stats.last_tx_ago);
+
+            fillTable($('rx-body'), d.rx.map(function (e) {
+                var tr = document.createElement('tr');
+                cell(tr, e.time);
+                var td = cell(tr, e.raw, 'gg-mono');
+                var src = document.createElement('div');
+                src.className = 'gg-hint';
+                src.textContent = e.src;
+                td.appendChild(src);
+                var res = document.createElement('td');
+                res.appendChild(badge(e.outcome, e.outcome));
+                if (e.note) {
+                    var n = document.createElement('div');
+                    n.className = 'gg-hint';
+                    n.textContent = e.note;
+                    res.appendChild(n);
+                }
+                tr.appendChild(res);
+                return tr;
+            }), 3, 'Nothing received yet.');
+
+            fillTable($('tx-body'), d.tx.map(function (e) {
+                var tr = document.createElement('tr');
+                cell(tr, e.time);
+                var td = cell(tr, e.text, 'gg-mono');
+                var tgt = document.createElement('div');
+                tgt.className = 'gg-hint';
+                tgt.textContent = e.target;
+                td.appendChild(tgt);
+                var res = document.createElement('td');
+                res.appendChild(badge(e.ok ? 'sent' : 'failed', e.ok ? 'sent' : 'failed'));
+                if (e.error) {
+                    var n = document.createElement('div');
+                    n.className = 'gg-hint';
+                    n.textContent = e.error;
+                    res.appendChild(n);
+                }
+                tr.appendChild(res);
+                return tr;
+            }), 3, 'Nothing sent yet.');
+        }
+
+        function refresh() {
+            fetch('api/status', { cache: 'no-store' })
+                .then(function (r) { return r.json(); })
+                .then(render)
+                .catch(function () { $('rx-state').textContent = 'App unreachable'; setDot('rx-dot', 'bad'); });
+        }
+
+        function fillForm(values) {
+            TEXT_FIELDS.concat(NUM_FIELDS, SEL_FIELDS).forEach(function (k) { $('cfg-' + k).value = values[k]; });
+            BOOL_FIELDS.forEach(function (k) { $('cfg-' + k).checked = !!values[k]; });
+        }
+
+        function loadConfig() {
+            fetch('api/config', { cache: 'no-store' })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    defaults = d.defaults;
+                    fillForm(d.config);
+                    $('settings-note').textContent = d.stored.length
+                        ? 'Set from appdata: ' + d.stored.join(', ') + '. Everything else uses the built-in default.'
+                        : 'No appdata set. Everything uses the built-in default.';
+                });
+        }
+
+        function clearErrors() {
+            document.querySelectorAll('.gg-err').forEach(function (e) { e.textContent = ''; });
+        }
+
+        $('settings-form').addEventListener('submit', function (ev) {
+            ev.preventDefault();
+            clearErrors();
+            var body = {};
+            TEXT_FIELDS.concat(NUM_FIELDS, SEL_FIELDS).forEach(function (k) { body[k] = $('cfg-' + k).value; });
+            BOOL_FIELDS.forEach(function (k) { body[k] = $('cfg-' + k).checked; });
+            fetch('api/config', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            }).then(function (r) { return r.json(); }).then(function (d) {
+                if (d.ok) {
+                    toast(d.changed.length ? 'Settings saved' : 'No changes to save', 'success');
+                    fillForm(d.config.config);
+                    loadConfig();
+                    setTimeout(refresh, 1500);
+                } else if (d.errors) {
+                    Object.keys(d.errors).forEach(function (k) {
+                        var el = $('err-' + k);
+                        if (el) { el.textContent = d.errors[k]; }
+                    });
+                    toast('Fix the highlighted settings', 'error');
+                } else {
+                    toast(d.error || 'Save failed', 'error');
+                }
+            }).catch(function () {
+                // Saving appdata can restart the app; the page reconnects by itself.
+                toast('App restarting, reload in a few seconds to confirm', 'info');
+            });
+        });
+
+        $('defaults-btn').addEventListener('click', function () {
+            fillForm(defaults);
+            toast('Defaults filled in. Press Save to apply.', 'info');
+        });
+
+        $('clear-btn').addEventListener('click', function () {
+            fetch('api/clear', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+                .then(refresh);
+        });
+
+        loadConfig();
+        refresh();
+        setInterval(refresh, 2000);
+    })();
+    </script>
+</body>
+</html>
