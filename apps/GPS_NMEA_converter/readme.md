@@ -1,4 +1,5 @@
-# GPS_NMEA_converter
+<img width="1561" height="842" alt="image" src="https://github.com/user-attachments/assets/7d3ecd84-520d-4fb6-a3f3-bb9c8e3378dd" />
+
 
 Receives NMEA sentences over the network, converts multi-constellation `GN` sentences to `GP` (`GNRMC` to `GPRMC` by default, and optionally `GNGGA` to `GPGGA` and others), and forwards them to a server.
 
