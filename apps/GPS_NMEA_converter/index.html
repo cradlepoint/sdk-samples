@@ -339,12 +339,28 @@
 
         function render(d) {
             var l = d.listener;
-            $('rx-state').textContent = l.state === 'listening' ? 'Listening' : (l.state === 'error' ? 'Error' : 'Starting');
-            setDot('rx-dot', l.state === 'listening' ? 'ok' : (l.state === 'error' ? 'bad' : 'warn'));
-            $('rx-detail').textContent = l.detail;
-            $('rx-clients').textContent = l.clients.length
-                ? 'TCP clients: ' + l.clients.map(function (c) { return c.addr; }).join(', ')
-                : 'No TCP clients connected';
+            var rxAgo = d.stats.last_rx_ago;
+            var STALE = 60;   // seconds without data before it is flagged
+            var state, dot, line;
+            if (l.state === 'error') {
+                state = 'Error'; dot = 'bad'; line = '';
+            } else if (l.state !== 'listening') {
+                state = 'Starting'; dot = 'warn'; line = '';
+            } else if (rxAgo === null) {
+                state = 'Waiting for data'; dot = 'warn'; line = 'Nothing received yet';
+            } else if (rxAgo >= STALE) {
+                state = 'No data'; dot = 'bad'; line = 'Last received ' + ago(rxAgo);
+            } else {
+                state = 'Receiving'; dot = 'ok'; line = 'Last received ' + ago(rxAgo);
+            }
+            $('rx-state').textContent = state;
+            setDot('rx-dot', dot);
+            $('rx-detail').textContent = l.detail.replace('BOTH', 'TCP+UDP');
+            var rxLine = line;
+            if (l.clients.length) {
+                rxLine += (rxLine ? ' \u00b7 ' : '') + 'TCP: ' + l.clients.map(function (c) { return c.addr; }).join(', ');
+            }
+            $('rx-clients').textContent = rxLine || l.detail;
 
             var s = d.sender;
             var labels = { ok: 'Connected', error: 'Error', disabled: 'Not configured', idle: 'Waiting for data' };
@@ -368,7 +384,7 @@
             ['received', 'converted', 'sent', 'send_failed', 'ignored', 'invalid'].forEach(function (k) {
                 $('st-' + k).textContent = d.stats[k];
             });
-            $('st-last').textContent = 'Last received ' + ago(d.stats.last_rx_ago) + ', last sent ' + ago(d.stats.last_tx_ago);
+            $('st-last').textContent = 'Last sent ' + ago(d.stats.last_tx_ago);
 
             fillTable($('rx-body'), d.rx.map(function (e) {
                 var tr = document.createElement('tr');
