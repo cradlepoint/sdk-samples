@@ -1350,11 +1350,26 @@ def run_tests(modem):
         diag = ''
         if dispatcher.config.get("full_diagnostics"):
             diag = ' Diagnostics'
-        filename = f'Mobile Site Survey v{dispatcher.version} - ICCID {iccid}{diag}.csv'.replace(':', '')
 
         # CREATE results_dir if it doesn't exist:
         if not os.path.exists(results_dir):
             os.makedirs(results_dir)
+
+        # Name: "MSS v3.4.2 - 2026-12-17 - ICCID 8901....csv". The date is when the file was
+        # created, so reuse an existing file for this version/ICCID instead of starting a new
+        # one each day.
+        name_prefix = f'MSS v{dispatcher.version} - '
+        name_suffix = f' - ICCID {iccid}{diag}.csv'.replace(':', '')
+        filename = None
+        try:
+            for existing in sorted(os.listdir(results_dir)):
+                if existing.startswith(name_prefix) and existing.endswith(name_suffix):
+                    filename = existing
+                    break
+        except Exception as e:
+            debug_log(f'Unable to list {results_dir}: {e}')
+        if not filename:
+            filename = f'{name_prefix}{time.strftime("%Y-%m-%d")}{name_suffix}'
 
         # CREATE CSV IF IT DOESN'T EXIST:
         debug_log(' '.join(os.listdir(results_dir)))
