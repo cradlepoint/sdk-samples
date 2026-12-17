@@ -1,7 +1,6 @@
-# AutoInstall_Web
-AutoInstall – Detects SIMs, speedtests each, collects diagnostics, picks fastest. Default: reprioritizes WAN by download speed. With group_by_sim/carrier: moves router to matching NCM group. Optionally enforces min_speed, sends alerts, and updates NCM custom fields.
+<img width="378" height="709" alt="image" src="https://github.com/user-attachments/assets/808f617f-ff8c-4d00-98d5-011a7c644580" />
 
-<img width="400" height="867" alt="image" src="https://github.com/user-attachments/assets/d5228cbc-c722-41dc-92da-28359d7d5345" />
+AutoInstall – Detects SIMs, speedtests each, collects diagnostics, picks fastest. Default: reprioritizes WAN by download speed. With group_by_sim/carrier: moves router to matching NCM group. Optionally enforces min_speed, sends alerts, and updates NCM custom fields.
 
 ## What It Does
 
