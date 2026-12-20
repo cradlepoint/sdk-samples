@@ -1,31 +1,41 @@
 # ping_sample
-Contains a ping function and example usage.
+Example of how to use `cp.ping_host()` from `cp.py`.
 
-## API
+## Features
+
+- Waits for the WAN connection, pings 8.8.8.8 four times, and logs the result.
+- Has no settings and no appdata fields.
+
+## Steps to Use
+
+1. Deploy the app to a router (`.venv/bin/python3 make.py deploy ping_sample`).
+2. Read the app's log lines on the router.
+
+## Usage
 
 ```python
-def ping(host, **kwargs):
-    """
-    :param host: string - destination IP address to ping
-    :param kwargs:
-        "num": number of pings to send. Default is 4
-        "srcaddr": source IP address. If blank NCOS uses primary WAN.
-    :return: dict {
-        "tx": int - number of pings transmitted
-        "rx": int - number of pings received
-        "loss": float - percentage of lost pings (e.g. "25.0")
-        "min": float - minimum round trip time in milliseconds
-        "max": float - maximum round trip time in milliseconds
-        "avg": float - average round trip time in milliseconds
-        "error": string - error message if not successful
-    }
-    """
+import cp
+
+result = cp.ping_host('8.8.8.8', count=4)
+cp.log(f'Output: {result}')
 ```
 
-## Requirements
+`ping_host(host, count=4, packet_size=56, interval=1, timeout=None)` returns a dict:
 
-- `cp` — SDK CS Client (e.g. `CSClient()` or `EventingCSClient()`)
+- `host`, `num`, `size`: what was requested
+- `status`: `done`, `error` or `stopped`
+- `tx` / `rx`: packets sent / received
+- `loss`: packet loss percentage
+- `min` / `avg` / `max`: round-trip time in ms (only when replies came back)
+- `error`: present only when no stats could be parsed
 
-## Expected Output
+An unreachable host still returns stats with `status: 'error'`, so judge reachability from `rx` or `loss`. Returns `None` on exception.
 
-Ping output to 8.8.8.8.
+## Sample Output
+
+From a deployed run:
+
+```text
+Starting...
+Output: {'host': '8.8.8.8', 'num': 4, 'size': 56, 'status': 'done', 'tx': 4, 'rx': 4, 'loss': 0.0, 'min': 47.84, 'avg': 59.58, 'max': 70.9}
+```
