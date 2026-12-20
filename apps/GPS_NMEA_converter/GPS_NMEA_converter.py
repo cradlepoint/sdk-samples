@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""GPS_NMEA_converter - receive NMEA sentences, convert GNGGA to GPGGA, forward to a server.
+"""GPS_NMEA_converter - receive NMEA sentences, convert GN talker IDs to GP, forward to a server.
 
 Listens for NMEA text on a TCP and/or UDP port (default 10000), rewrites the
-talker ID (GNGGA -> GPGGA) with a recalculated checksum, and forwards the
-result to a TCP or UDP server. A web UI shows status, recent sentences, and
+talker ID to GP (for example GNRMC -> GPRMC) with a recalculated checksum for
+the sentence types in the sentence_types setting (default RMC), and forwards
+the result to a TCP or UDP server. A web UI shows status, recent sentences, and
 the settings.
 
 Settings live in SDK appdata (see readme.md); anything not set uses the
@@ -52,7 +53,7 @@ CONFIG_SPEC = {
     'sentence_types': ('str', 'RMC'),        # sentence types to convert, or *
     'drop_no_fix': ('bool', False),          # drop GGA quality 0 / RMC status V
     'keep_prefix': ('bool', True),           # keep a leading "hostname," on output
-    'min_interval': ('int', 0),              # seconds between GGA sends, 0 = all
+    'min_interval': ('int', 0),              # seconds between sends of each sentence type, 0 = all
     'line_ending': ('str', 'crlf'),          # crlf | lf | none
     'history_size': ('int', 50),             # recent sentences kept per list
 }
