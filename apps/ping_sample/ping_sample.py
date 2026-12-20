@@ -4,20 +4,22 @@ import time
 
 import cp
 
+HOST = '8.8.8.8'
+INTERVAL = 10  # seconds between pings
+
 
 def main():
     cp.log('Starting...')
-    try:
-        cp.wait_for_wan_connection()
-        result = cp.ping_host('8.8.8.8', count=4)
-        cp.log(f'Output: {result}')
-    except Exception as e:
-        cp.log(f'Error pinging: {e}')
+    cp.wait_for_wan_connection()
 
-    # package.ini has restart=true, so exiting would relaunch the app every
-    # few seconds. Park here instead.
+    # package.ini has restart=true, so this loop must never exit.
     while True:
-        time.sleep(3600)
+        try:
+            result = cp.ping_host(HOST, count=4)
+            cp.log(f'Output: {result}')
+        except Exception as e:
+            cp.log(f'Error pinging: {e}')
+        time.sleep(INTERVAL)
 
 
 if __name__ == '__main__':
