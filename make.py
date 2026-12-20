@@ -718,18 +718,25 @@ def file_checksum(hash_func=hashlib.sha256, file=None):
     return h.hexdigest()
 
 
+def is_hidden_name(name):
+    """True for dot files/folders. These are never packaged: the manifest and
+    the archive must agree, or the router rejects the app for files that are
+    in the archive but not listed in the manifest."""
+    return name.startswith('.')
+
+
 def hash_dir(target, hash_func=hashlib.sha256, ignored_files=None, ignored_dirs=None):
     if ignored_files is None or ignored_dirs is None:
         ignored_files, ignored_dirs = parse_ignore_file(target)
     hashed_files = {}
     for path, d, f in os.walk(target):
-        # Prune ignored directories in-place so os.walk won't descend into them
-        d[:] = [x for x in d if x not in ignored_dirs]
+        # Prune ignored and hidden directories in-place so os.walk won't descend into them
+        d[:] = [x for x in d if x not in ignored_dirs and not is_hidden_name(x)]
         for fl in f:
             if fl in ignored_files:
                 print("Ignored file: {}".format(fl))
                 continue
-            if not fl.startswith('.') and not os.path.basename(path).startswith('.'):
+            if not is_hidden_name(fl):
                 # we need this be LINUX fashion!
                 if sys.platform == "win32":
                     # swap the network\\tcp_echo to be network/tcp_echo
@@ -753,6 +760,10 @@ def pack_package(app_root, app_name, ignored_files=None, ignored_dirs=None):
         if tarinfo.isdir() and basename in ignored_dirs:
             return None
         if tarinfo.isfile() and basename in ignored_files:
+            return None
+        # Hidden files/folders are not in the manifest, so leave them out of
+        # the archive too (the app root itself is never filtered).
+        if tarinfo.name != os.path.basename(app_root) and is_hidden_name(basename):
             return None
         # Windows reports dirs as mode 555 (no write bit), breaking extraction
         # on NCM. Normalise mode/ownership so packages are OS-independent.
