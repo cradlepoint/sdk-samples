@@ -23,7 +23,7 @@ Some GPS receivers and devices send multi-constellation `GN` sentences, but the 
 1. Deploy the app to the router.
 2. Open the web UI and go to **Settings**.
 3. Enter the **Server** host and port to forward to, then Save. Nothing is forwarded until a host is set.
-4. On the router configure GPS Send-to-Server to `127.0.0.1` port `10000`.
+4. On the router configure GPS Send-to-Server to `127.0.0.1` port `10000`. If no enabled NMEA connection points at the app's listen port, the web UI shows a warning in the title bar with an **Add Config** button that creates one for you.
 5. Watch the Status page: received sentences show `converted`, and sent sentences show `sent`.
 
 For devices on the LAN to reach the listen port, the router firewall needs a zone forwarding rule from the Primary LAN Zone to the Router Zone.

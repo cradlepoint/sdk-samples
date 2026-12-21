@@ -620,6 +620,106 @@ def _device_info():
     return info
 
 
+GPS_CONN_PATH = 'config/system/gps/connections'
+GPS_CONN_NAME = 'GPS_NMEA_converter'
+LOOPBACK_HOSTS = ('127.0.0.1', 'localhost', '::1')
+_gps_check = {'at': 0.0, 'result': None}
+
+
+def check_gps_send_to_server(cfg):
+    """Is a GPS send-to-server connection pointed at this app's listener?
+
+    Returns True/False, or None when the router config could not be read.
+    """
+    try:
+        conns = cp.get(GPS_CONN_PATH)
+    except Exception as e:
+        cp.log('Error reading GPS connections: {}'.format(e))
+        return None
+    if not isinstance(conns, list):
+        return None
+    for conn in conns:
+        try:
+            client = conn.get('client') or {}
+            if not conn.get('enabled') or conn.get('language') != 'nmea':
+                continue
+            if client.get('destination') != 'server':
+                continue
+            if str(client.get('server', '')).strip().lower() not in LOOPBACK_HOSTS:
+                continue
+            if int(client.get('port', 0)) != cfg['listen_port']:
+                continue
+            proto = cfg['listen_protocol']
+            if client.get('useudp'):
+                if proto in ('udp', 'both'):
+                    return True
+            elif proto in ('tcp', 'both'):
+                return True
+        except Exception:
+            continue
+    return False
+
+
+def gps_config_status(force=False):
+    """check_gps_send_to_server with a 10 s cache so UI polling stays cheap."""
+    cfg = get_cfg()
+    now = time.time()
+    with _state_lock:
+        cached = _gps_check['result']
+        fresh = now - _gps_check['at'] < 10
+    if cached is not None and fresh and not force and cached[0] == (
+            cfg['listen_port'], cfg['listen_protocol']):
+        return cached[1]
+    result = check_gps_send_to_server(cfg)
+    with _state_lock:
+        _gps_check['at'] = now
+        _gps_check['result'] = ((cfg['listen_port'], cfg['listen_protocol']), result)
+    return result
+
+
+def add_gps_config():
+    """Create a send-to-server connection to 127.0.0.1:<listen_port>. Returns (ok, message)."""
+    cfg = get_cfg()
+    use_udp = cfg['listen_protocol'] in ('udp', 'both')
+    entry = {
+        'client': {
+            'destination': 'server',
+            'num_sentences': 1000,
+            'port': cfg['listen_port'],
+            'server': '127.0.0.1',
+            'time_interval': {'enabled': False, 'end_time': '5:00 PM',
+                              'start_time': '9:00 AM'},
+            'useudp': use_udp,
+        },
+        'distance_interval_meters': 0,
+        'enabled': True,
+        'interval': 1,
+        'language': 'nmea',
+        'name': GPS_CONN_NAME,
+        'nmea': {
+            'custom_id': 'system_id', 'custom_string': '', 'include_id': True,
+            'prepend_id': False, 'provide_gga': True, 'provide_gns': True,
+            'provide_gsa': False, 'provide_gsv': False, 'provide_rmc': True,
+            'provide_vtg': False,
+        },
+        'stationary_distance_threshold_meters': 20,
+        'stationary_movement_event_threshold_seconds': 0,
+        'stationary_time_interval_seconds': 0,
+    }
+    try:
+        res = cp.post(GPS_CONN_PATH, entry)
+    except Exception as e:
+        return False, str(e)
+    # On-router: {'status': 'ok'|'error'|...}; local REST: {'success': bool}.
+    if not isinstance(res, dict):
+        return False, 'No response from the router'
+    if res.get('status') not in (None, 'ok') or res.get('success') is False:
+        return False, str(res.get('data') or res.get('reason') or res)
+    cp.log('Added GPS send-to-server connection to 127.0.0.1:{} ({})'.format(
+        cfg['listen_port'], 'UDP' if use_udp else 'TCP'))
+    return True, ''
+
+
 def build_status():
     now = time.time()
     cfg = get_cfg()
@@ -641,6 +741,7 @@ def build_status():
         fix['ago'] = int(now - fix.pop('at'))
     return {
         'listener': listener, 'sender': sender, 'stats': stats, 'fix': fix or None,
+        'gps_send_configured': gps_config_status(), 'listen_port': cfg['listen_port'],
         'queue': SEND_Q.qsize(), 'server_time': datetime.now().strftime('%H:%M:%S'),
         'rx': [dict(e, time=_stamp(e['t']), ago=int(now - e['t'])) for e in rx],
         'tx': [dict(e, time=_stamp(e['t']), ago=int(now - e['t'])) for e in tx],
@@ -741,6 +842,14 @@ class AppRequestHandler(http.server.BaseHTTPRequestHandler):
                     self._json({'ok': True, 'changed': changed, 'config': build_config()})
                 else:
                     self._json({'ok': False, 'errors': errors}, 400)
+            elif path == '/api/gps-config/add':
+                if gps_config_status(force=True):
+                    self._json({'ok': True, 'already': True})
+                    return
+                ok, err = add_gps_config()
+                configured = gps_config_status(force=True) if ok else None
+                self._json({'ok': ok, 'error': err, 'configured': configured},
+                           200 if ok else 500)
             elif path == '/api/clear':
                 clear_history()
                 self._json({'ok': True})
@@ -780,7 +889,6 @@ def main():
     if httpd is None:
         sys.exit(1)      # local run only; on the router a failure stops the app
     WEB_PORT = httpd.server_port
-    cp.log('Web UI on port {}'.format(WEB_PORT))
 
     threading.Thread(target=listener_manager, daemon=True).start()
     threading.Thread(target=sender_loop, daemon=True).start()
