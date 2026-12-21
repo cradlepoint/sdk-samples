@@ -10,6 +10,7 @@ import tornado.httpserver
 import tornado.web
 import json
 import os
+import re
 import time
 import datetime
 import configparser
@@ -697,22 +698,29 @@ def ping(host, iface, count=10):
             else:
                 pingstats['error'] = "No Results - Execution Timed Out"
                 return pingstats
-            # Parse results text
-            parsedresults = result.get('result').split('\n')
-            i = 0
-            index = 1
-            for item in parsedresults:
-                if item[0:3] == "---": index = i + 1
-                i += 1
-            try:
-                pingstats['tx'] = int(parsedresults[index].split(' ')[0])
-                pingstats['rx'] = int(parsedresults[index].split(' ')[3])
-                pingstats['loss'] = float(parsedresults[index].split(' ')[6].split('%')[0])
-                pingstats['min'] = float(parsedresults[index + 1].split(' ')[5].split('/')[0])
-                pingstats['avg'] = float(parsedresults[index + 1].split(' ')[5].split('/')[1])
-                pingstats['max'] = float(parsedresults[index + 1].split(' ')[5].split('/')[2])
-            except Exception as e:
-                cp.log(f'Exception parsing ping results: {e}')
+            # Parse results text. Expected tail:
+            #   N packets transmitted, M packets received, X% packet loss
+            #   round-trip(ms)   min/avg/max = a/b/c
+            # On status "error" the text is an error message instead (for
+            # example "error: ..."), and with 100% loss there is no
+            # round-trip line.
+            text = result.get('result') or ''
+            counts = re.search(r'(\d+) packets transmitted, (\d+) packets received, '
+                               r'([\d.]+)% packet loss', text)
+            if counts:
+                pingstats['tx'] = int(counts.group(1))
+                pingstats['rx'] = int(counts.group(2))
+                pingstats['loss'] = float(counts.group(3))
+                rtt = re.search(r'min/avg/max\s*=\s*([\d.]+)/([\d.]+)/([\d.]+)', text)
+                if rtt:
+                    pingstats['min'] = float(rtt.group(1))
+                    pingstats['avg'] = float(rtt.group(2))
+                    pingstats['max'] = float(rtt.group(3))
+            else:
+                message = text.strip().replace('\n', ' ')[:200] or 'no output'
+                pingstats['error'] = message
+                cp.log(f'Ping to {host} via {iface} failed '
+                       f'(status {result.get("status")}): {message}')
             return pingstats
         except Exception as e:
             cp.log(f'Exception in PING: {e}')
@@ -1452,5 +1460,5 @@ if __name__ == "__main__":
     sock.setblocking(False)
     web_server = tornado.httpserver.HTTPServer(application)
     web_server.add_sockets([sock])
-    cp.log(f'Web interface available on port {sock.getsockname()[1]}')
+    cp.log(f'Web server started on port {sock.getsockname()[1]}')
     tornado.ioloop.IOLoop.instance().start()

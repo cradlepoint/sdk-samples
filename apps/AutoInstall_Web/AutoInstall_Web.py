@@ -2649,8 +2649,7 @@ if __name__ == '__main__':
     sock.setblocking(False)
     web_server = tornado.httpserver.HTTPServer(application)
     web_server.add_sockets([sock])
-    cp.log('Access the web interface at http://<router-ip>:%d/'
-           % sock.getsockname()[1])
+    cp.log('Web server started on port %d' % sock.getsockname()[1])
     if has_appdata('autostart'):
         if has_appdata('results'):
             cp.log('Autostart enabled but results already exist - skipping. Delete "results" appdata to re-run.')
