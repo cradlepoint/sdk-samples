@@ -4232,7 +4232,7 @@ def bind_web_port(start_port: int = 8000, host: str = '0.0.0.0',
         sock = _try_bind(host, port)
         if sock:
             if port == start_port:
-                log(f'Bound default port {port}')
+                pass  # default port: nothing to save or report
             elif _is_ncos:
                 # Default was busy: save the fallback so it stays stable
                 put_appdata(field, str(port))
