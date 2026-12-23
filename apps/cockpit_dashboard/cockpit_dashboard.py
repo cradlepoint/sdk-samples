@@ -67,7 +67,7 @@ _STATE_JSON = b'{}'    # serialized snapshot served to every browser
 _ACTION = {'ping': None, 'busy': False, 'last': None}
 _LAST_COUNTERS = {}    # device id -> (time, in bytes, out bytes)
 
-# Star Swarm scoreboard (gunner station game), kept in a file so it survives
+# Perimeter Defense scoreboard (gunner station game), kept in a file so it survives
 # reboots and is shared by every browser.
 SCORES_FILE = os.path.join('tmp', 'swarm_scores.json')
 SCORES_MAX = 5
@@ -672,7 +672,7 @@ def add_score(req):
         if placed:
             _SCORES = rows
             _save_scores(rows)
-            cp.log('Star Swarm high score: {} {}'.format(entry['name'], score))
+            cp.log('Perimeter Defense high score: {} {}'.format(entry['name'], score))
         board = list(rows)
     return 200, {'ok': True, 'placed': placed, 'entry': entry, 'scores': board}
 

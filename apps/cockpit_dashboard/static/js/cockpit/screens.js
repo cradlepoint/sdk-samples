@@ -710,63 +710,92 @@ export function drawObd(ctx, w, h, E) {
 }
 
 // ---- Gunner station (1024x640) -----------------------------------------------
-// Attract screen for the Star Swarm game; the button starts it (game.js).
-function swarmGlyph(ctx, x, y, kind, t, s = 1) {
-  // simple original glyphs that match the 3D enemies: darter, stinger, warden
-  const flap = Math.sin(t * 8 + x * 0.05) * 0.5 + 0.5;
+// Attract screen for the Perimeter Defense game; the button starts it (game.js).
+// Top-down glyphs of the three attack bots: scanner, botnet node, rogue AI.
+function botGlyph(ctx, x, y, kind, t, s = 1) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(s, s);
+  const spin = t * 9 + x * 0.05;
   if (kind === 0) {
-    ctx.fillStyle = '#3d8bff';
-    ctx.beginPath(); ctx.moveTo(-6, -2); ctx.lineTo(-22, -8 - flap * 8); ctx.lineTo(-14, 8); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(6, -2); ctx.lineTo(22, -8 - flap * 8); ctx.lineTo(14, 8); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#ffd23d';
-    ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(9, 0); ctx.lineTo(0, 14); ctx.lineTo(-9, 0); ctx.closePath(); ctx.fill();
-  } else if (kind === 1) {
-    ctx.strokeStyle = 'rgba(230,240,255,0.9)'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(-20, -10 - flap * 6); ctx.lineTo(20, 10); ctx.moveTo(20, -10 - flap * 6); ctx.lineTo(-20, 10); ctx.stroke();
-    ctx.fillStyle = '#ff3d6e';
-    ctx.beginPath(); ctx.ellipse(0, 0, 7, 15, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.beginPath(); ctx.arc(0, 8, 4, 0, 7); ctx.fill();
-  } else {
-    ctx.strokeStyle = '#2affd5'; ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.arc(0, 0, 17, 0, 7); ctx.stroke();
-    ctx.fillStyle = '#7dff6a';
-    ctx.beginPath(); ctx.arc(0, 0, 9, 0, 7); ctx.fill();
-    ctx.fillStyle = '#2affd5';
-    for (let i = 0; i < 6; i++) {
-      const a = t * 1.5 + (i * Math.PI) / 3;
-      ctx.beginPath(); ctx.arc(Math.cos(a) * 24, Math.sin(a) * 24, 3.5, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(190,205,220,0.85)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-18, -14); ctx.lineTo(18, 14); ctx.moveTo(18, -14); ctx.lineTo(-18, 14); ctx.stroke();
+    for (const [rx, ry] of [[-18, -14], [18, -14], [-18, 14], [18, 14]]) {
+      ctx.save(); ctx.translate(rx, ry); ctx.rotate(spin * (rx > 0 ? 1 : -1));
+      ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(9, 0); ctx.stroke(); ctx.restore();
     }
+    ctx.fillStyle = '#5d6672';
+    ctx.beginPath(); ctx.ellipse(0, 0, 11, 8, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ff2a1a';
+    ctx.beginPath(); ctx.arc(0, 4, 3.6, 0, 7); ctx.fill();
+  } else if (kind === 1) {
+    ctx.strokeStyle = 'rgba(190,205,220,0.85)'; ctx.lineWidth = 3;
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4 + t * 0.4;
+      ctx.beginPath(); ctx.moveTo(Math.cos(a) * 11, Math.sin(a) * 11); ctx.lineTo(Math.cos(a) * 22, Math.sin(a) * 22); ctx.stroke();
+    }
+    ctx.fillStyle = '#69727e';
+    ctx.beginPath(); ctx.arc(0, 0, 11, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#c4202c'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, 0, 17, spin * 0.15, spin * 0.15 + 4.2); ctx.stroke();
+    ctx.fillStyle = '#ff2a1a';
+    ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, 7); ctx.fill();
+  } else {
+    ctx.strokeStyle = '#ff4fd8'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(0, 0, 22, t * 0.8, t * 0.8 + 4); ctx.stroke();
+    ctx.strokeStyle = 'rgba(200,210,225,0.9)'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(0, 0, 16, -t * 1.2, -t * 1.2 + 3.4); ctx.stroke();
+    ctx.fillStyle = '#ff8a2a';
+    ctx.beginPath(); ctx.arc(0, 0, 9, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ff2a1a';
+    ctx.beginPath(); ctx.arc(0, 0, 4, 0, 7); ctx.fill();
   }
   ctx.restore();
 }
-
 export function drawGunner(ctx, w, h, E) {
   const { ui, t } = E;
-  bg(ctx, w, h, 'GUNNER STATION', 'REAR TURRET', C.magenta, 30);
-  // the swarm, bobbing in formation
-  const rows = [[2, 4, 90], [1, 8, 70], [0, 10, 60]];
-  rows.forEach(([kind, n, sp], ri) => {
-    for (let i = 0; i < n; i++) {
-      const x = w / 2 + (i - (n - 1) / 2) * sp + Math.sin(t * 0.9) * 18;
-      const y = 120 + ri * 52 + Math.sin(t * 2 + i) * 3;
-      swarmGlyph(ctx, x, y, kind, t, 0.9);
-    }
-  });
-  txt(ctx, 'STAR SWARM', w / 2, 345, { size: 78, align: 'center', color: C.amber, glow: 14, spacing: 8, weight: '800' });
+  bg(ctx, w, h, 'GUNNER STATION', 'IPS TURRET', C.magenta, 30);
+  // radar: threats creeping in toward the firewall at the centre
+  const rx = w / 2;
+  const ry = 205;
+  ctx.strokeStyle = 'rgba(55,230,255,0.28)'; ctx.lineWidth = 2;
+  for (const r of [40, 80, 120]) { ctx.beginPath(); ctx.arc(rx, ry, r, 0, 7); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(rx - 130, ry); ctx.lineTo(rx + 130, ry); ctx.moveTo(rx, ry - 130); ctx.lineTo(rx, ry + 130); ctx.stroke();
+  const sw = (t * 1.2) % (Math.PI * 2);
+  const grad = ctx.createConicGradient ? ctx.createConicGradient(sw, rx, ry) : null;
+  if (grad) {
+    grad.addColorStop(0, 'rgba(55,230,255,0.35)');
+    grad.addColorStop(0.12, 'rgba(55,230,255,0)');
+    grad.addColorStop(1, 'rgba(55,230,255,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.arc(rx, ry, 120, 0, 7); ctx.fill();
+  }
+  ctx.strokeStyle = C.cyan; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(rx, ry, 14, 0, 7); ctx.stroke();
+  for (let i = 0; i < 7; i++) {
+    const a = i * 0.9 + 0.4;
+    const k = (t * 0.12 + i * 0.37) % 1;
+    const d = 125 - k * 100;
+    ctx.fillStyle = i % 3 === 2 ? C.magenta : i % 2 ? C.amber : C.red;
+    ctx.beginPath(); ctx.arc(rx + Math.cos(a) * d, ry + Math.sin(a) * d, 4.5, 0, 7); ctx.fill();
+  }
+  // the three bot types, flanking the radar
+  botGlyph(ctx, 150, 120, 0, t, 1.5);
+  botGlyph(ctx, 150, 205, 1, t, 1.5);
+  botGlyph(ctx, 150, 290, 2, t, 1.5);
+  txt(ctx, 'SCANNER', 215, 126, { size: 22, color: C.dim, mono: true });
+  txt(ctx, 'BOTNET NODE', 215, 211, { size: 22, color: C.dim, mono: true });
+  txt(ctx, 'ROGUE AI', 215, 296, { size: 22, color: C.dim, mono: true });
+  txt(ctx, 'PERIMETER DEFENSE', w / 2, 375, { size: 62, align: 'center', color: C.cyan, glow: 14, spacing: 6, weight: '800' });
   const hi = ui.swarmHi || 0;
   const who = hi && ui.swarmHiName ? '  ' + ui.swarmHiName : '';
-  txt(ctx, 'HIGH SCORE  ' + String(hi).padStart(6, '0') + who, w / 2, 392, { size: 28, align: 'center', mono: true, color: C.cyan, glow: 6 });
+  txt(ctx, 'HIGH SCORE  ' + String(hi).padStart(6, '0') + who, w / 2, 418, { size: 28, align: 'center', mono: true, color: C.amber, glow: 6 });
   const on = Math.sin(t * 4) > 0;
-  btn(ctx, E, w / 2 - 230, 420, 460, 90, 'MAN THE TURRET', on, () => { if (ui.startGame) ui.startGame(); },
-    '<b>Star Swarm</b><br>Click to take the rear turret and play.<br><span>Esc leaves the turret.</span>', 38, C.magenta);
-  txt(ctx, '\u2190 \u2192 or mouse to move \u00b7 Space or click to fire \u00b7 P pause \u00b7 Esc leave', w / 2, 560, { size: 22, align: 'center', color: C.dim });
-  txt(ctx, 'Hold off the swarm. Wardens take two hits.', w / 2, 594, { size: 22, align: 'center', color: C.dim });
+  btn(ctx, E, w / 2 - 230, 440, 460, 80, 'MAN THE TURRET', on, () => { if (ui.startGame) ui.startGame(); },
+    '<b>Perimeter Defense</b><br>Click to take the turret and stop the AI attack.<br><span>Esc leaves the turret.</span>', 36, C.magenta);
+  txt(ctx, 'Mouse or arrows to aim \u00b7 Space or click to fire \u00b7 P pause \u00b7 Esc leave', w / 2, 568, { size: 22, align: 'center', color: C.dim });
+  txt(ctx, 'Stop the bots before they breach the firewall.', w / 2, 602, { size: 22, align: 'center', color: C.dim });
 }
-
 // ---- Comms ----------------------------------------------------------------
 export const PING_TARGETS = ['8.8.8.8', '1.1.1.1', '9.9.9.9', 'cloudflare.com'];
 

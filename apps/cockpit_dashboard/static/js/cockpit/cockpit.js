@@ -2,9 +2,10 @@
 import * as THREE from 'three';
 import { clamp, deg, makeCanvas } from './util.js';
 import { roundedBox } from './materials.js';
+import { botKit, createTurretGun } from './bots.js';
 import {
   Screen, drawNav, drawSystems, drawCli, drawVpn, drawObd, drawComms, drawBanner, drawGpio,
-  drawWan, drawLan, drawWifi, drawFlow, drawGunner,
+  drawWan, drawLan, drawWifi, drawFlow,
 } from './screens.js';
 
 // Where things sit. Angles are measured from straight ahead (right is positive).
@@ -61,7 +62,7 @@ export function buildCockpit({ scene, kit, interact, ui, d, audio, M, act }) {
   };
   const SILL_R = 1.72;
   const SILL_Y = ((SILL_R - 1.2) / 0.65) * 0.5; // on the lower console slope
-  lathe([[1.12, -0.3], [1.12, 0.0], [1.2, 0.0], [SILL_R, SILL_Y], [SILL_R + 0.012, SILL_Y + 0.01], [SILL_R + 0.024, SILL_Y - 0.004], [SILL_R + 0.024, SILL_Y - 0.25]], -135, 135, 128);
+  lathe([[1.12, -0.3], [1.12, 0.0], [1.2, 0.0], [SILL_R, SILL_Y], [SILL_R + 0.012, SILL_Y + 0.01], [SILL_R + 0.024, SILL_Y - 0.004], [SILL_R + 0.024, SILL_Y - 0.25]], -180, 180, 256);
   const faceProf = [[1.9, 0.5], [2.08, 1.38], [1.9, 1.43], [1.9, 1.36]];
   // angular ranges of the face panels, set by where the screens sit (see SCREENS below)
   const faceSpans = [];
@@ -71,21 +72,19 @@ export function buildCockpit({ scene, kit, interact, ui, d, audio, M, act }) {
   const SCREEN_FACE_F = 0.16;
   const screenFaceProf = [[facePt(SCREEN_FACE_F).r, facePt(SCREEN_FACE_F).y], ...faceProf.slice(1)];
   // sill trim
-  strip(SILL_R + 0.012, SILL_Y + 0.012, -132, 132, 0x37e6ff, 0.004, 1.8);
-  // lower band, upper header band and solid rear wall
+  strip(SILL_R + 0.012, SILL_Y + 0.012, -180, 180, 0x37e6ff, 0.004, 1.8);
+  // upper header band
   const wallMat = new THREE.MeshStandardMaterial({ color: 0x7c858f, map: M.brushed, metalness: 0.7, roughness: 0.6, side: THREE.DoubleSide });
   void wallMat;
   const header = new THREE.Mesh(new THREE.CylinderGeometry(2.55, 2.55, 0.7, 96, 1, true), new THREE.MeshStandardMaterial({ color: 0x55606b, map: M.brushed, metalness: 0.8, roughness: 0.5, side: THREE.DoubleSide }));
   header.position.y = 3.2;
-  // rear bulkhead: only up to the window line, so the rear bay has windows too
-  const REAR_TOP = 1.43;
-  const rear = new THREE.Mesh(new THREE.CylinderGeometry(2.55, 2.55, REAR_TOP + 0.3, 48, 1, true, deg(-48), deg(96)), new THREE.MeshStandardMaterial({ map: M.brushed, color: 0x2a3138, metalness: 0.6, roughness: 0.6, side: THREE.DoubleSide }));
-  rear.position.y = (REAR_TOP - 0.3) / 2;
+  // window glass: a faint flat tint, no reflections, so nothing glares in the windows
+  const windowMat = new THREE.MeshBasicMaterial({ color: 0x9fc4ff, transparent: true, opacity: 0.035, depthWrite: false, side: THREE.DoubleSide });
   const floor = new THREE.Mesh(new THREE.CircleGeometry(2.6, 64).rotateX(-Math.PI / 2), M.carbon);
   floor.position.y = -0.3;
   const ceil = new THREE.Mesh(new THREE.CircleGeometry(2.6, 64).rotateX(Math.PI / 2), M.plate);
   ceil.position.y = 3.55;
-  root.add(header, rear, floor, ceil);
+  root.add(header, floor, ceil);
 
   // struts between the windows
   const strutMat = new THREE.MeshStandardMaterial({ color: 0x4a535d, map: M.brushed, metalness: 0.9, roughness: 0.38 });
@@ -101,17 +100,15 @@ export function buildCockpit({ scene, kit, interact, ui, d, audio, M, act }) {
     l.position.set(0, 0, 0.068);
     s.add(l);
   });
-  // window "glass": faint reflection layer all the way round
-  const glass = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 1.5, 96, 1, true), M.glass);
+  // window glass all the way round
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 1.5, 96, 1, true), windowMat);
   glass.position.y = 2.18;
-  glass.material = M.glass.clone();
-  glass.material.side = THREE.DoubleSide;
   root.add(glass);
 
   // accent light strips
   const accents = [
-    strip(2.04, 1.405, -132, 132, 0x37e6ff, 0.005, 2.0),
-    strip(1.2, 0.012, -132, 132, 0xffb02e, 0.004, 1.6),
+    strip(2.04, 1.405, -180, 180, 0x37e6ff, 0.005, 2.0),
+    strip(1.2, 0.012, -180, 180, 0xffb02e, 0.004, 1.6),
     strip(2.5, 1.45, -180, 180, 0x37e6ff, 0.004, 1.2),
     strip(2.5, 2.93, -180, 180, 0x6d7cff, 0.006, 1.4),
   ];
@@ -129,7 +126,7 @@ export function buildCockpit({ scene, kit, interact, ui, d, audio, M, act }) {
   // conduits and cable runs under the screens
   const cableMat = M.rubber;
   for (let k = 0; k < 3; k++) {
-    const c = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arcPoints(1.34 + k * 0.02, 0.05 + k * 0.015, -128, 128, 80)), 200, 0.012, 8, false), cableMat);
+    const c = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arcPoints(1.34 + k * 0.02, 0.05 + k * 0.015, -180, 180, 120)), 300, 0.012, 8, false), cableMat);
     root.add(c);
   }
 
@@ -230,7 +227,6 @@ export function buildCockpit({ scene, kit, interact, ui, d, audio, M, act }) {
   screenAt(S.vpn, 1.1, 0.6875, -92, 0.56, 0xff4fd8, 'vpn');
   screenAt(S.obd, 1.1, 0.6875, 92, 0.56, 0xffb02e, 'obd');
   // outer face panels beyond the last screens, then the panels behind each screen
-  faceSpans.push([-135, -111], [111, 135]);
   const seg = (a0, a1) => Math.max(4, Math.round((a1 - a0) / 2));
   faceSpans.forEach(([a0, a1]) => lathe(faceProf, a0, a1, seg(a0, a1)));
   screenSpans.forEach(([a0, a1]) => lathe(screenFaceProf, a0, a1, seg(a0, a1)));
@@ -288,61 +284,76 @@ export function buildCockpit({ scene, kit, interact, ui, d, audio, M, act }) {
   }
 
   // ------------------------------------------------------------ gunner station
-  // Behind the pilot, facing the rear windows' twin cannons. Its screen starts
-  // the Star Swarm game (game.js).
+  // The game's twin-barrel turret (bots.js createTurretGun) built into the back
+  // of the desk: spade grips on the desk inside, the gun on a turntable in the
+  // turret bay, barrels out through the lower rear window. Clicking any of it
+  // starts the Perimeter Defense game (game.js).
   {
-    S.gunner = new Screen(1024, 640, drawGunner, 12, { delay: 3.0, scale: 1.25 });
-    const r = 1.5;
-    const base = new THREE.Group();
-    mount(base, 180, r, -0.3, 0);
-    // pedestal and a hood over the screen
-    const ped = new THREE.Mesh(roundedBox(1.15, 0.9, 0.55, 0.05), M.dark);
-    ped.position.set(0, 0.45, -0.1);
-    base.add(ped);
-    const deck = new THREE.Mesh(roundedBox(1.25, 0.06, 0.7, 0.02), M.gunmetal);
-    deck.position.set(0, 0.92, -0.05);
-    base.add(deck);
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.008, 0.004), kit.glow(0xff4fd8, 1.6).mat);
-    trim.position.set(0, 0.74, 0.18);
-    base.add(trim);
-    // twin firing grips either side of the screen
+    const K = botKit();
+    const hit = [];
+    const part = (parent, m) => { parent.add(m); hit.push(m); return m; };
+    // turret bay: a housing that rises out of the desk behind the sill,
+    // top flush with the sill. Local -z points out the back.
+    const bay = new THREE.Group();
+    mount(bay, 180, 0, 0, 0);
+    const BAY_R0 = SILL_R - 0.1;
+    const BAY_R1 = 2.12;
+    const BAY_TOP = SILL_Y + 0.01;
+    const housing = part(bay, new THREE.Mesh(roundedBox(0.78, BAY_TOP + 0.3, BAY_R1 - BAY_R0, 0.03), K.armorDark));
+    housing.position.set(0, (BAY_TOP - 0.3) / 2, -(BAY_R0 + BAY_R1) / 2);
     for (const sx of [-1, 1]) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.16, 12), M.chrome);
-      post.position.set(sx * 0.5, 1.02, 0.12);
-      const grip = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, 0.09, 6, 14), M.rubber);
-      grip.position.set(sx * 0.5, 1.16, 0.12);
-      const trig = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.024, 0.012), kit.glow(0xff4d4d, 1.4).mat);
-      trig.position.set(sx * 0.5, 1.15, 0.155);
-      base.add(post, grip, trig);
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.004, BAY_R1 - BAY_R0 - 0.04), kit.glow(0x40d8ff, 1.6).mat);
+      rail.position.set(sx * 0.36, BAY_TOP + 0.003, -(BAY_R0 + BAY_R1) / 2);
+      bay.add(rail);
     }
-    // the screen, tilted back toward the eye
-    const sw = 0.82;
-    const shh = sw * (640 / 1024);
-    const sg = bezelGroup(sw, shh, 0xff4fd8, 0.035);
-    sg.position.set(0, 1.2, -0.02);
-    sg.rotation.x = -deg(30);
-    base.add(sg);
-    const plane = new THREE.Mesh(new THREE.PlaneGeometry(sw, shh), S.gunner.material);
-    plane.position.z = 0.0185;
-    sg.add(plane);
-    attachScreen(S.gunner, plane, sg, 'gunner');
-    const lab = kit.label('GUNNER STATION', { w: 0.34, h: 0.03 });
-    lab.position.set(0, 0.86, 0.28);
-    base.add(lab);
-    // twin cannons outside the rear windows
-    const turret = new THREE.Group();
-    turret.position.set(0, 2.05, 3.1);
-    root.add(turret);
-    const hub = new THREE.Mesh(new THREE.SphereGeometry(0.32, 24, 16), M.gunmetal);
-    turret.add(hub);
+    // turntable and yoke
+    const PIV_R = 1.92;
+    const GUN_Y = BAY_TOP + 0.17;
+    const table = part(bay, new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.3, 0.05, 32), K.armor));
+    table.position.set(0, BAY_TOP + 0.025, -PIV_R);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.285, 0.007, 8, 48).rotateX(Math.PI / 2), kit.glow(0x40d8ff, 1.6).mat);
+    ring.position.set(0, BAY_TOP + 0.052, -PIV_R);
+    bay.add(ring);
     for (const sx of [-1, 1]) {
-      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.065, 1.6, 16).rotateX(Math.PI / 2), M.gunmetal);
-      barrel.position.set(sx * 0.22, 0, 0.8);
-      const muzzle = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.05, 16).rotateX(Math.PI / 2), kit.glow(0xff4fd8, 2.0).mat);
-      muzzle.position.set(sx * 0.22, 0, 1.62);
-      turret.add(barrel, muzzle);
+      const arm = part(bay, new THREE.Mesh(roundedBox(0.04, 0.2, 0.16, 0.012), K.armorDark));
+      arm.position.set(sx * 0.25, BAY_TOP + 0.12, -PIV_R);
     }
-    refs.turret = turret;
+    // the gun itself, same model as in the game, scaled to the cabin
+    const { gun } = createTurretGun();
+    gun.scale.setScalar(0.3);
+    gun.rotation.y = Math.PI; // barrels along local -z, out the back
+    gun.position.set(0, GUN_Y, -PIV_R);
+    gun.traverse((m) => { if (m.isMesh) hit.push(m); });
+    bay.add(gun);
+    // spade grips on the desk, inside the cabin, linked to the gun's breech
+    const GRIP_R = 1.36;
+    const gy = ((GRIP_R - 1.2) / 0.52) * SILL_Y; // desk surface under the grips
+    const plate = part(bay, new THREE.Mesh(roundedBox(0.7, 0.03, 0.2, 0.01), K.armorDark));
+    plate.position.set(0, gy + 0.02, -GRIP_R);
+    for (const sx of [-1, 1]) {
+      const post = part(bay, new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 0.2, 12), M.chrome));
+      post.position.set(sx * 0.27, gy + 0.13, -GRIP_R);
+      const grip = part(bay, new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.1, 6, 14), M.rubber));
+      grip.position.set(sx * 0.27, gy + 0.3, -GRIP_R);
+      const trig = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.026, 0.012), kit.glow(0xff4d4d, 1.4).mat);
+      trig.position.set(sx * 0.27, gy + 0.3, -GRIP_R + 0.034);
+      bay.add(trig);
+    }
+    // cross bar between the grips and a linkage arm back to the breech
+    const bar = part(bay, new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.54, 12).rotateZ(Math.PI / 2), M.gunmetal));
+    bar.position.set(0, gy + 0.22, -GRIP_R);
+    const linkLen = PIV_R - 0.3 - GRIP_R;
+    const link = part(bay, new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, Math.hypot(linkLen, GUN_Y - gy - 0.22)), M.gunmetal));
+    link.position.set(0, (gy + 0.22 + GUN_Y) / 2, -(GRIP_R + linkLen / 2));
+    link.rotation.x = Math.atan2(GUN_Y - gy - 0.22, linkLen);
+    const lab = kit.label('GUNNER STATION', { w: 0.3, h: 0.026 });
+    lab.position.set(0, gy + 0.04, -GRIP_R + 0.101);
+    bay.add(lab);
+    interact.add({
+      group: bay, hit, ringR: 0.32, noRing: true,
+      tip: () => `<b>Man the turret</b><br>Click to play Perimeter Defense${ui.swarmHi ? ` · high score ${ui.swarmHi}` : ''}.`,
+      up: (moved) => { if (!moved && ui.startGame) { audio.blip(); ui.startGame(); } },
+    });
   }
 
   // ------------------------------------------------------------------- overhead

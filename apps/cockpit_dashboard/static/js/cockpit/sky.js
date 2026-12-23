@@ -201,6 +201,8 @@ export class Sky {
   // The streaming stars: points that travel toward the ship, stretching into
   // streaks as the speed rises.
   _stream() {
+    this.stream = new THREE.Group();
+    this.group.add(this.stream);
     const r = rng(99);
     const n = 4600;
     // Stars travel from z = -(depth - back) ahead of the ship to z = +back
@@ -260,7 +262,7 @@ export class Sky {
     });
     const pts = new THREE.Points(pg, pointMat);
     pts.frustumCulled = false;
-    this.group.add(pts);
+    this.stream.add(pts);
 
     // Streak lines (two vertices per star)
     const lp = new Float32Array(n * 6);
@@ -293,7 +295,7 @@ export class Sky {
     });
     this.lines = new THREE.LineSegments(lg, lineMat);
     this.lines.frustumCulled = false;
-    this.group.add(this.lines);
+    this.stream.add(this.lines);
   }
 
   update(dt, t, speed) {
@@ -304,6 +306,12 @@ export class Sky {
     this.uniforms.uTime.value = t;
     this.planet.rotation.y += dt * 0.01;
     this.ringed.rotation.y += dt * 0.004;
+  }
+
+  // Turn the stream of stars around, so a viewer looking down -z sees what the
+  // cockpit's rear windows see: the sparse stars behind the ship, flying away.
+  setRear(on) {
+    this.stream.rotation.y = on ? Math.PI : 0;
   }
 
   setAlert(v) { this.uniforms.uAlert.value = v; }

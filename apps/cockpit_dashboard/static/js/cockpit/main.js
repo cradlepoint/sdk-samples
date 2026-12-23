@@ -9,10 +9,11 @@ import { clamp, damp, deg, lerp } from './util.js';
 import { Data } from './data.js';
 import { buildMaterials, buildEnvironment } from './materials.js';
 import { Sky } from './sky.js';
+import { BotFleet } from './fleet.js';
 import { Kit, Interact } from './controls.js';
 import { buildCockpit } from './cockpit.js';
 import { CockpitAudio } from './audio.js';
-import { StarSwarm } from './game.js';
+import { PerimeterDefense } from './game.js';
 
 const host = document.getElementById('cockpit');
 const tipEl = document.getElementById('cockpit-tip');
@@ -52,6 +53,7 @@ const audio = new CockpitAudio();
 const data = new Data();
 const M = buildMaterials();
 const sky = new Sky(scene);
+const fleet = new BotFleet(scene); // AI attack bots flying past the windows
 const kit = new Kit(M, audio);
 const interact = new Interact(camera, renderer.domElement, tipEl, scene);
 
@@ -78,15 +80,18 @@ const act = {
   },
 };
 
-// gunner station game; the cockpit stops rendering while it is open
-const game = new StarSwarm(host, audio, {
+// gunner station game: a separate view with its own renderer; the cockpit
+// stops rendering while it is open
+const game = new PerimeterDefense(host, audio, {
   onHi: (v, name) => { ui.swarmHi = v; ui.swarmHiName = name || ''; },
-  onExit: () => { tipEl.style.display = 'none'; clock.getDelta(); },
+  onExit: () => { tipEl.style.display = 'none'; clock.getDelta(); document.body.classList.remove('in-game'); },
+  getSpeed: () => sky.speed,
 });
 ui.swarmHi = game.hi;
 ui.startGame = () => {
   if (ui.audioOn) audio.init();
   tipEl.style.display = 'none';
+  document.body.classList.add('in-game'); // header buttons would cover the WAVE readout
   game.start();
 };
 
@@ -154,7 +159,7 @@ const VIEWS = {
   center: [0, -22, 68], wan: [-48, -9, 33], flow: [0, -9, 33], cli: [48, -9, 33],
   nav: [-45, -38, 26], lan: [-15, -38, 26], wifi: [15, -38, 26], systems: [45, -38, 26],
   vpn: [-92, -8, 30], obd: [92, -8, 30], gpio: [-90, -33, 36], comms: [90, -33, 36],
-  gunner: [180, -6, 50], overhead: [0, 54, 62],
+  gunner: [180, -22, 50], overhead: [0, 54, 62],
 };
 const VIEW_KEYS = ['center', 'wan', 'flow', 'cli', 'nav', 'lan', 'wifi', 'systems', 'vpn', 'obd'];
 const TAU = Math.PI * 2;
@@ -177,6 +182,27 @@ let dragging = false;
 let lx = 0;
 let ly = 0;
 let downAt = [0, 0];
+// drag and scroll direction: natural (drag moves the scene, like a touch
+// screen) or inverted (drag moves the view, like a scrollbar). Saved per browser.
+const navBtn = document.getElementById('nav-dir-btn');
+let navInvert = localStorage.getItem('cockpit_nav_invert') === '1';
+const showNav = () => {
+  if (!navBtn) return;
+  navBtn.querySelector('i').className = navInvert ? 'fas fa-arrows-alt' : 'fas fa-hand-paper';
+  navBtn.title = navInvert
+    ? 'Drag direction: inverted (drag moves the view). Click for natural.'
+    : 'Drag direction: natural (drag moves the scene). Click to invert.';
+  navBtn.classList.toggle('on', navInvert);
+};
+if (navBtn) {
+  navBtn.addEventListener('click', () => {
+    navInvert = !navInvert;
+    localStorage.setItem('cockpit_nav_invert', navInvert ? '1' : '0');
+    showNav();
+    navBtn.blur();
+  });
+}
+showNav();
 dom.addEventListener('pointerdown', (e) => {
   dom.setPointerCapture(e.pointerId);
   if (ui.audioOn) audio.init();
@@ -189,10 +215,11 @@ dom.addEventListener('pointermove', (e) => {
   if (interact.move(e)) return;
   if (!dragging) return;
   const k = 0.0042 * (look.fov / 62);
-  const dx = e.clientX - lx;
-  const dy = e.clientY - ly;
+  const inv = navInvert ? -1 : 1;
+  const dx = (e.clientX - lx) * inv;
+  const dy = (e.clientY - ly) * inv;
   lx = e.clientX; ly = e.clientY;
-  // grab-the-scene: drag left to look right, drag up to look down
+  // natural: drag left to look right, drag up to look down; inverted is the reverse
   look.tYaw -= dx * k; look.tPitch += dy * k;
   look.vYaw = -dx * k * 60; look.vPitch = dy * k * 60;
   if (ui.view) setView(null);
@@ -223,7 +250,7 @@ dom.addEventListener('dblclick', (e) => {
 dom.addEventListener('wheel', (e) => {
   e.preventDefault();
   if (interact.wheel(e)) return;
-  look.tFov = clamp(look.tFov + Math.sign(e.deltaY) * 3, 28, 85);
+  look.tFov = clamp(look.tFov + Math.sign(e.deltaY) * (navInvert ? -3 : 3), 28, 85);
 }, { passive: false });
 window.addEventListener('keydown', (e) => {
   if (game.active) return;
@@ -366,6 +393,7 @@ function frame() {
   speedVal = damp(speedVal, wTarget, 1.6, dt);
   const speed = 0.7 + speedVal * 34;
   sky.update(dt, t, speed);
+  fleet.update(dt, speedVal, t);
   audio.setSpeed(speedVal);
 
   // alerts
@@ -416,4 +444,3 @@ function frame() {
 }
 requestAnimationFrame(frame);
 void lerp;
-

@@ -33,6 +33,8 @@ body.cockpit-page { overflow: hidden; }
     backdrop-filter: blur(4px);
 }
 .cockpit-page .header-icon-btn:hover { background: rgba(55, 230, 255, 0.22); color: #fff; }
+body.cockpit-page.in-game .header-actions { display: none; }
+.cockpit-page .header-icon-btn.on { background: rgba(55, 230, 255, 0.3); color: #fff; border-color: #37e6ff; }
 .cockpit-page .content-panel { max-width: none; margin: 0; height: 100%; }
 .cockpit-page .element-section { height: 100%; animation: none; }
 
@@ -123,8 +125,8 @@ body.cockpit-page { overflow: hidden; }
 @keyframes boot-slide { 0% { margin-left: -40%; } 100% { margin-left: 100%; } }
 .boot-sub { font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: #5d8190; }
 
-/* Star Swarm (gunner station game): full overlay with its own canvas */
-.swarm {
+/* Perimeter Defense (gunner station game): full overlay with its own canvas */
+.ips {
     position: absolute;
     inset: 0;
     z-index: 50;
@@ -133,9 +135,9 @@ body.cockpit-page { overflow: hidden; }
     font-family: "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
     color: #fff;
 }
-.swarm.on { display: block; }
-#cockpit .swarm-canvas { position: absolute; inset: 0; cursor: crosshair; }
-.swarm-hud {
+.ips.on { display: block; }
+#cockpit .ips-canvas { position: absolute; inset: 0; cursor: none; }
+.ips-hud {
     position: absolute;
     top: 12px;
     left: 24px;
@@ -143,22 +145,40 @@ body.cockpit-page { overflow: hidden; }
     display: flex;
     justify-content: space-between;
     pointer-events: none;
-    text-shadow: 0 0 8px rgba(255, 80, 120, 0.6);
+    text-shadow: 0 0 8px rgba(55, 230, 255, 0.5);
 }
-.swarm-col { display: flex; flex-direction: column; gap: 2px; font-size: 22px; font-weight: 700; letter-spacing: 0.12em; }
-.swarm-col.mid { align-items: center; }
-.swarm-col.end { align-items: flex-end; }
-.swarm-col .lbl { font-size: 13px; color: #ff4d6a; letter-spacing: 0.2em; }
-.swarm-col.mid .lbl { color: #37e6ff; }
-.swarm-lives { position: absolute; left: 24px; bottom: 34px; display: flex; gap: 8px; pointer-events: none; }
-.swarm-lives .ship {
-    width: 22px;
-    height: 24px;
-    background: #e8eef8;
-    clip-path: polygon(50% 0, 62% 45%, 100% 70%, 100% 100%, 0 100%, 0 70%, 38% 45%);
-    box-shadow: 0 0 8px #37e6ff;
+.ips-col { display: flex; flex-direction: column; gap: 2px; font-size: 22px; font-weight: 700; letter-spacing: 0.12em; }
+.ips-col.mid { align-items: center; }
+.ips-col.end { align-items: flex-end; }
+.ips-col .lbl { font-size: 13px; color: #ff4d6a; letter-spacing: 0.2em; }
+.ips-col.mid .lbl { color: #37e6ff; }
+.ips-integrity { position: absolute; left: 24px; bottom: 34px; width: 280px; pointer-events: none; text-shadow: 0 0 8px rgba(0, 0, 0, 0.8); }
+.ips-integrity .lbl { display: block; font-size: 12px; letter-spacing: 0.2em; color: #37e6ff; }
+.ips-integrity .bar { height: 12px; margin: 5px 0 3px; border: 1px solid rgba(55, 230, 255, 0.7); background: rgba(2, 10, 20, 0.7); box-shadow: 0 0 10px rgba(55, 230, 255, 0.35); }
+.ips-integrity .bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #1aa6d8, #5de6ff); box-shadow: 0 0 10px #37e6ff; transition: width 0.25s; }
+.ips-integrity .num { font-size: 20px; font-weight: 700; letter-spacing: 0.1em; }
+.ips-integrity.low .lbl, .ips-integrity.low .num { color: #ff4d4d; animation: ips-blink 0.7s steps(2) infinite; }
+.ips-integrity.low .bar { border-color: #ff4d4d; box-shadow: 0 0 12px rgba(255, 77, 77, 0.6); }
+.ips-integrity.low .bar i { background: linear-gradient(90deg, #b01818, #ff5a4a); box-shadow: 0 0 10px #ff4d4d; }
+@keyframes ips-blink { 50% { opacity: 0.35; } }
+.ips-hudcv { position: absolute; inset: 0; pointer-events: none; }
+.ips-feed {
+    position: absolute;
+    right: 24px;
+    bottom: 80px;
+    width: 330px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    pointer-events: none;
+    font-size: 12px;
+    letter-spacing: 0.06em;
 }
-.swarm-msg {
+.ips-feed .row { padding: 3px 8px; background: rgba(2, 10, 20, 0.6); border-left: 3px solid #37e6ff; color: #bfeaff; white-space: nowrap; animation: ips-feed 5s linear forwards; }
+.ips-feed .row.bad { border-color: #ff4d4d; color: #ff9a8a; }
+.ips-feed .row.good { border-color: #5dff9a; color: #aaffcc; }
+@keyframes ips-feed { 0% { opacity: 0; transform: translateX(20px); } 6% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; } }
+.ips-msg {
     position: absolute;
     left: 0;
     right: 0;
@@ -166,10 +186,10 @@ body.cockpit-page { overflow: hidden; }
     text-align: center;
     pointer-events: none;
 }
-.swarm-msg .t { font-size: 44px; font-weight: 800; letter-spacing: 0.3em; color: #37e6ff; text-shadow: 0 0 18px #37e6ff; }
-.swarm-msg .s { margin-top: 12px; font-size: 18px; letter-spacing: 0.2em; color: #ffb02e; line-height: 1.8; }
-.swarm-msg .again { color: #ff4fd8; }
-.swarm-help {
+.ips-msg .t { font-size: 44px; font-weight: 800; letter-spacing: 0.3em; color: #37e6ff; text-shadow: 0 0 18px #37e6ff; }
+.ips-msg .s { margin-top: 12px; font-size: 18px; letter-spacing: 0.2em; color: #ffb02e; line-height: 1.8; }
+.ips-msg .again { color: #ff4fd8; }
+.ips-help {
     position: absolute;
     left: 0;
     right: 0;
@@ -179,16 +199,16 @@ body.cockpit-page { overflow: hidden; }
     color: rgba(159, 216, 238, 0.7);
     pointer-events: none;
 }
-.swarm-col .who { font-size: 13px; letter-spacing: 0.2em; color: #ffb02e; min-height: 1em; }
-.swarm-board { margin: 18px auto 14px; border-collapse: collapse; font-size: 18px; letter-spacing: 0.14em; color: #e8eef8; }
-.swarm-board td { padding: 3px 14px; text-align: left; }
-.swarm-board td:first-child { color: #37e6ff; text-align: right; }
-.swarm-board td:nth-child(3) { text-align: right; color: #ffb02e; }
-.swarm-board td:last-child { font-size: 13px; color: rgba(159, 216, 238, 0.7); }
-.swarm-board tr.me td { color: #ff4fd8; text-shadow: 0 0 10px #ff4fd8; }
-.swarm-msg .s .again, .swarm-msg .s .note { display: block; }
-.swarm-msg .note { margin-top: 8px; color: #ff4d6a; font-size: 14px; }
-.swarm-entry {
+.ips-col .who { font-size: 13px; letter-spacing: 0.2em; color: #ffb02e; min-height: 1em; }
+.ips-board { margin: 18px auto 14px; border-collapse: collapse; font-size: 18px; letter-spacing: 0.14em; color: #e8eef8; }
+.ips-board td { padding: 3px 14px; text-align: left; }
+.ips-board td:first-child { color: #37e6ff; text-align: right; }
+.ips-board td:nth-child(3) { text-align: right; color: #ffb02e; }
+.ips-board td:last-child { font-size: 13px; color: rgba(159, 216, 238, 0.7); }
+.ips-board tr.me td { color: #ff4fd8; text-shadow: 0 0 10px #ff4fd8; }
+.ips-msg .s .again, .ips-msg .s .note { display: block; }
+.ips-msg .note { margin-top: 8px; color: #ff4d6a; font-size: 14px; }
+.ips-entry {
     position: absolute;
     left: 50%;
     top: 34%;
@@ -202,12 +222,12 @@ body.cockpit-page { overflow: hidden; }
     border-radius: 10px;
     box-shadow: 0 0 28px rgba(255, 79, 216, 0.35);
 }
-.swarm-entry.on { display: block; }
-.swarm-entry .t { font-size: 32px; font-weight: 800; letter-spacing: 0.24em; color: #37e6ff; text-shadow: 0 0 16px #37e6ff; }
-.swarm-entry .s { margin: 8px 0 18px; font-size: 18px; letter-spacing: 0.2em; color: #ffb02e; }
-.swarm-entry label { display: block; margin-bottom: 8px; font-size: 13px; letter-spacing: 0.24em; color: #ff4fd8; }
-.swarm-entry .row { display: flex; gap: 10px; }
-.swarm-entry input {
+.ips-entry.on { display: block; }
+.ips-entry .t { font-size: 32px; font-weight: 800; letter-spacing: 0.24em; color: #37e6ff; text-shadow: 0 0 16px #37e6ff; }
+.ips-entry .s { margin: 8px 0 18px; font-size: 18px; letter-spacing: 0.2em; color: #ffb02e; }
+.ips-entry label { display: block; margin-bottom: 8px; font-size: 13px; letter-spacing: 0.24em; color: #ff4fd8; }
+.ips-entry .row { display: flex; gap: 10px; }
+.ips-entry input {
     flex: 1;
     min-width: 0;
     padding: 10px 12px;
@@ -219,8 +239,8 @@ body.cockpit-page { overflow: hidden; }
     border: 1px solid #37e6ff;
     border-radius: 6px;
 }
-.swarm-entry input:focus { outline: 2px solid #ff4fd8; outline-offset: 1px; }
-.swarm-entry button {
+.ips-entry input:focus { outline: 2px solid #ff4fd8; outline-offset: 1px; }
+.ips-entry button {
     padding: 0 18px;
     font: 700 14px/1 "Segoe UI", Arial, sans-serif;
     letter-spacing: 0.16em;
@@ -230,9 +250,9 @@ body.cockpit-page { overflow: hidden; }
     border-radius: 6px;
     cursor: pointer;
 }
-.swarm-entry button:hover, .swarm-entry button:focus-visible { background: rgba(255, 79, 216, 0.25); color: #fff; outline: none; }
-.swarm-entry .hint { margin-top: 12px; font: 12px/1.3 "Segoe UI", Arial, sans-serif; color: rgba(159, 216, 238, 0.7); }
-.swarm-exit {
+.ips-entry button:hover, .ips-entry button:focus-visible { background: rgba(255, 79, 216, 0.25); color: #fff; outline: none; }
+.ips-entry .hint { margin-top: 12px; font: 12px/1.3 "Segoe UI", Arial, sans-serif; color: rgba(159, 216, 238, 0.7); }
+.ips-exit {
     position: absolute;
     right: 24px;
     bottom: 30px;
@@ -245,7 +265,9 @@ body.cockpit-page { overflow: hidden; }
     border-radius: 6px;
     cursor: pointer;
 }
-.swarm-exit:hover, .swarm-exit:focus-visible { background: rgba(255, 79, 216, 0.25); color: #fff; outline: none; }
+.ips-snd { right: 170px; color: #37e6ff; border-color: #37e6ff; background: rgba(2, 14, 22, 0.8); }
+.ips-snd:hover, .ips-snd:focus-visible { background: rgba(55, 230, 255, 0.25); }
+.ips-exit:hover, .ips-exit:focus-visible { background: rgba(255, 79, 216, 0.25); color: #fff; outline: none; }
 
 @media (prefers-reduced-motion: reduce) {
     #cockpit-link { animation: none; }
