@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>rproxy</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%233a3a3a'/><rect x='7' y='18' width='4' height='7' rx='1' fill='%23fff'/><rect x='14' y='13' width='4' height='12' rx='1' fill='%23fff'/><rect x='21' y='8' width='4' height='17' rx='1' fill='%23fff'/></svg>">
+    <link rel="stylesheet" type="text/css" href="static/css/style.css" />
+    <link href="static/libs/font-awesome.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <div class="header-content">
+                <div class="logo-section">
+                    <h1 id="app-title">rproxy</h1>
+                    <span class="app-version" id="app-version"></span>
+                </div>
+                <div class="header-actions">
+                    <button type="button" class="header-icon-btn" id="help-btn" title="Help">
+                        <i class="fas fa-question-circle"></i>
+                    </button>
+                    <button type="button" class="header-icon-btn" id="info-btn" title="Device Info">
+                        <i class="fas fa-info-circle"></i>
+                    </button>
+                    <button type="button" class="dark-mode-toggle" id="dark-mode-toggle" title="Toggle Dark Mode">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="app-main">
+            <aside class="sidebar" id="app-sidebar">
+                <div class="sidebar-header">
+                    <h2><a href="#" id="homepage-link" style="color: inherit; text-decoration: none; display: flex; align-items: center; gap: 0.5rem;"><i class="fas fa-heartbeat"></i> <span class="sidebar-label">Status</span></a></h2>
+                    <button type="button" class="sidebar-toggle" id="sidebar-toggle" title="Toggle Sidebar">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                </div>
+                <nav class="sidebar-nav">
+                    <ul class="nav-list" id="nav-list">
+                        <li class="nav-parent">
+                            <a href="#rules" class="nav-item" data-element="rules">
+                                <i class="fas fa-sliders-h"></i> <span class="sidebar-label">Rules</span>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </aside>
+
+            <div class="content-area">
+                <div class="content-panel" id="content-panel">
+                    <section class="element-section active" id="homepage">
+                        <h2 class="section-title">Status</h2>
+                        <div id="problems"></div>
+                        <div style="margin-bottom: 1rem; display: flex; gap: 0.5rem; align-items: center;">
+                            <button type="button" class="btn btn-secondary" id="reload-btn"><i class="fas fa-sync-alt"></i> Apply now</button>
+                            <span id="status-summary"></span>
+                        </div>
+                        <div style="overflow-x: auto;">
+                            <table class="rp-table">
+                                <thead><tr><th>State</th><th>Listen</th><th>Forward to</th><th>Proto</th><th>Rule</th><th>Uptime</th><th>Last output</th></tr></thead>
+                                <tbody id="proxy-rows"><tr><td colspan="7">Loading...</td></tr></tbody>
+                            </table>
+                        </div>
+                    </section>
+                    <section class="element-section" id="rules">
+                        <h2 class="section-title">Rules</h2>
+                        <div class="element-example">
+                            <h3 id="form-title">Add rule</h3>
+                            <form id="rule-form" autocomplete="off">
+                                <input type="hidden" id="rule-name">
+                                <div class="form-field">
+                                    <label for="rule-type">What do you want to do?</label>
+                                    <select class="form-select" id="rule-type">
+                                        <option value="manual">Forward a router port to one device</option>
+                                        <option value="auto">Give every device on my LAN its own router port</option>
+                                    </select>
+                                </div>
+                                <p class="rp-help" id="type-help"></p>
+                                <div id="guided">
+                                    <div class="form-field">
+                                        <label for="f-listen">Listen on (router address)</label>
+                                        <select class="form-select" id="f-listen"></select>
+                                    </div>
+                                    <div class="rp-row">
+                                        <div class="form-field rp-m"><label for="f-lport">Inbound router port</label>
+                                            <input type="number" class="form-input" id="f-lport" min="1" max="65535"></div>
+                                        <div class="form-field rp-m"><label for="f-rhost">Forward to (device IP or name)</label>
+                                            <input type="text" class="form-input" id="f-rhost" list="client-list"></div>
+                                        <div class="form-field rp-m"><label for="f-rport">Device port</label>
+                                            <input type="number" class="form-input" id="f-rport" min="1" max="65535"></div>
+                                        <div class="form-field rp-a" style="display:none;"><label for="f-first">First inbound router port</label>
+                                            <input type="number" class="form-input" id="f-first" min="1" max="65535"></div>
+                                        <div class="form-field rp-a" style="display:none;"><label for="f-last">Last inbound router port</label>
+                                            <input type="number" class="form-input" id="f-last" min="1" max="65535"></div>
+                                        <div class="form-field rp-a" style="display:none;"><label for="f-aport">Port on each device</label>
+                                            <input type="number" class="form-input" id="f-aport" min="1" max="65535"></div>
+                                        <div class="form-field"><label for="f-proto">Protocol</label>
+                                            <select class="form-select" id="f-proto"><option value="tcp">TCP</option><option value="udp">UDP</option></select></div>
+                                    </div>
+                                    <datalist id="client-list"></datalist>
+                                </div>
+                                <div class="form-field" id="raw-field" style="display:none;">
+                                    <label for="f-raw">Rule text</label>
+                                    <input type="text" class="form-input" id="f-raw">
+                                </div>
+                                <p><label><input type="checkbox" id="raw-toggle"> Edit as text (advanced)</label></p>
+                                <div class="rp-summary" id="summary"></div>
+                                <div id="preview"></div>
+                                <p>Stored as: <code id="rule-value-preview"></code></p>
+                                <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save</button>
+                                <button type="button" class="btn btn-secondary" id="cancel-btn" style="display:none;">Cancel</button>
+                            </form>
+                        </div>
+                        <div style="overflow-x: auto; margin-top: 1rem;">
+                            <table class="rp-table">
+                                <thead><tr><th>Name</th><th>Type</th><th>Value</th><th></th></tr></thead>
+                                <tbody id="rule-rows"><tr><td colspan="4">Loading...</td></tr></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Help Modal -->
+    <div class="modal-overlay" id="help-modal">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h2><i class="fas fa-question-circle"></i> Help</h2>
+                <button type="button" class="modal-close" id="help-modal-close" title="Close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="help-modal-body">
+                <div class="modal-loading"><div class="spinner-circle"></div><p>Loading help...</p></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Info Modal -->
+    <div class="modal-overlay" id="info-modal">
+        <div class="modal-container modal-sm">
+            <div class="modal-header">
+                <h2><i class="fas fa-info-circle"></i> Device Info</h2>
+                <button type="button" class="modal-close" id="info-modal-close" title="Close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="info-modal-body">
+                <div class="modal-loading"><div class="spinner-circle"></div><p>Loading info...</p></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toast-container"></div>
+    <style>
+        .rp-table { width: 100%; border-collapse: collapse; }
+        .rp-table th, .rp-table td { text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--border-color, #ccc); vertical-align: top; }
+        .rp-table code { word-break: break-all; }
+        .rp-row { display: flex; gap: 1rem; flex-wrap: wrap; } .rp-row .form-field { flex: 1 1 10rem; }
+        .rp-help, .rp-summary { margin: 0.5rem 0; } .rp-summary { font-weight: 600; }
+        .rp-ok { color: #2e7d32; } .rp-bad { color: #c62828; }
+        /* One scroll area (the content), with no visible scrollbars anywhere. */
+        html, body { height: 100%; overflow: hidden; }
+        * { scrollbar-width: none; }
+        *::-webkit-scrollbar { display: none; }
+    </style>
+    <script src="static/js/script.js"></script>
+    <script src="static/js/rproxy.js"></script>
+</body>
+</html>
