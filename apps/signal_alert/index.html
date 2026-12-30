@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Signal Alert</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%233a3a3a'/><rect x='7' y='18' width='4' height='7' rx='1' fill='%23fff'/><rect x='14' y='13' width='4' height='12' rx='1' fill='%23fff'/><rect x='21' y='8' width='4' height='17' rx='1' fill='%23fff'/></svg>">
+    <link rel="stylesheet" type="text/css" href="static/css/style.css" />
+    <link href="static/libs/font-awesome.min.css" rel="stylesheet">
+    <style>
+        .sa-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        .sa-table th, .sa-table td {
+            text-align: left; padding: 0.5rem 0.6rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .sa-table th {
+            font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em;
+            color: var(--text-secondary); font-weight: 600;
+        }
+        .sa-table td.num { font-variant-numeric: tabular-nums; }
+        .sa-table tr:last-child td { border-bottom: none; }
+        .sa-badge {
+            display: inline-block; padding: 0.1rem 0.55rem; border-radius: 999px;
+            font-size: 0.75rem; font-weight: 600; white-space: nowrap;
+            border: 1px solid currentColor;
+        }
+        .sa-ok { color: var(--success-color); }
+        .sa-below { color: var(--danger-color); }
+        .sa-recovering { color: var(--warning-color); }
+        .sa-muted { color: var(--text-secondary); }
+        .sa-meta {
+            display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem;
+            margin: 0.25rem 0 1rem; color: var(--text-secondary); font-size: 0.85rem;
+        }
+        .sa-meta strong { color: var(--text-primary); font-weight: 600; }
+        .sa-modem-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 620px), 1fr));
+            gap: 1.5rem; margin-bottom: 1.5rem;
+        }
+        /* Signal meter: quality bands (Poor to Excellent) with the band
+           name inside, boundary values under each color change, a marker
+           at the live value and the number beside it. Same look as the
+           dsds_wan_verify app. The bands are a visual guide only; alerts
+           always use the configured threshold. */
+        .sa-meter { display: inline-flex; align-items: center; gap: 0.6rem; padding: 0.15rem 0; }
+        .sa-meter-body { flex: 0 0 14rem; width: 14rem; display: flex; flex-direction: column; gap: 2px; }
+        .sa-meter-track {
+            position: relative; height: 15px; border-radius: 4px; overflow: hidden;
+            display: flex; border: 1px solid var(--border-color);
+        }
+        .sa-meter-band {
+            height: 100%; display: flex; align-items: center; justify-content: center;
+            overflow: hidden;
+        }
+        .sa-meter-band.poor { background: var(--danger-color); }
+        .sa-meter-band.fair { background: #f1c40f; }
+        .sa-meter-band.good { background: #7cb342; }
+        .sa-meter-band.excellent { background: var(--success-color); }
+        .sa-meter-band-label {
+            font-size: 0.56rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1;
+            white-space: nowrap; color: rgba(0, 0, 0, 0.82);
+            text-shadow: 0 0 2px rgba(255, 255, 255, 0.6); padding: 0 1px;
+        }
+        .sa-meter-marker {
+            position: absolute; top: -2px; bottom: -2px; width: 3px; margin-left: -1.5px;
+            background: var(--text-primary); border-radius: 1px;
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.85);
+        }
+        .sa-meter-ticks { position: relative; height: 0.85rem; }
+        .sa-meter-tick {
+            position: absolute; transform: translateX(-50%); font-size: 0.62rem; line-height: 1;
+            color: var(--text-light); font-variant-numeric: tabular-nums; white-space: nowrap;
+        }
+        .sa-meter-num {
+            font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap;
+            flex: 0 0 5.5rem; width: 5.5rem;
+        }
+        .sa-meter-num.poor { color: var(--danger-color); }
+        .sa-meter-num.fair { color: #c79b00; }
+        .sa-meter-num.good, .sa-meter-num.excellent { color: var(--success-color); }
+        .sa-toolbar {
+            display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center;
+            margin-top: 1rem;
+        }
+        .sa-toolbar .form-select { width: auto; min-width: 14rem; }
+        .sa-threshold { width: 7rem; flex: 0 0 7rem; }
+        .sa-threshold-cell { display: flex; align-items: center; gap: 0.5rem; white-space: nowrap; }
+        .sa-now-item + .sa-now-item { margin-top: 0.35rem; }
+        .sa-now-label { font-size: 0.72rem; color: var(--text-secondary); }
+        .sa-row-fields {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1rem;
+        }
+        .sa-hint { font-size: 0.8rem; color: var(--text-secondary); margin: 0.35rem 0 0; }
+        .sa-note {
+            font-size: 0.85rem; color: var(--text-secondary);
+            border-left: 3px solid var(--border-color); padding-left: 0.75rem; margin-top: 1rem;
+        }
+        .sa-empty { color: var(--text-secondary); font-style: italic; margin: 0.5rem 0; }
+        .sa-dirty { color: var(--warning-color); font-size: 0.85rem; display: none; }
+        .sa-dirty.show { display: inline; }
+        .sa-section-gap { margin-bottom: 1.5rem; }
+        /* Summary cards side by side: 4 across, 2 on tablets, 1 on phones. */
+        #summary.status-indicator-group {
+            display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+        #summary .status-indicator { cursor: default; min-width: 0; }
+        #summary .status-indicator-text { min-width: 0; }
+        @media (max-width: 820px) {
+            #summary.status-indicator-group { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 520px) {
+            #summary.status-indicator-group { grid-template-columns: 1fr; }
+        }
+        .sa-scroll { overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <div class="header-content">
+                <div class="logo-section">
+                    <h1 id="app-title">Signal Alert</h1>
+                    <span class="app-version" id="app-version"></span>
+                </div>
+                <div class="header-actions">
+                    <button type="button" class="header-icon-btn" id="help-btn" title="Help">
+                        <i class="fas fa-question-circle"></i>
+                    </button>
+                    <button type="button" class="header-icon-btn" id="info-btn" title="Device Info">
+                        <i class="fas fa-info-circle"></i>
+                    </button>
+                    <button type="button" class="dark-mode-toggle" id="dark-mode-toggle" title="Toggle Dark Mode">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="app-main">
+            <aside class="sidebar" id="app-sidebar">
+                <div class="sidebar-header">
+                    <h2><a href="#" id="homepage-link" style="color: inherit; text-decoration: none; display: flex; align-items: center; gap: 0.5rem;"><i class="fas fa-signal"></i> <span class="sidebar-label">Status</span></a></h2>
+                    <button type="button" class="sidebar-toggle" id="sidebar-toggle" title="Toggle Sidebar">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                </div>
+                <nav class="sidebar-nav">
+                    <ul class="nav-list" id="nav-list">
+                        <li>
+                            <a href="#settings" class="nav-item" data-element="settings">
+                                <i class="fas fa-sliders-h"></i> Settings
+                            </a>
+                        </li>
+                        <li>
+                            <a href="#history" class="nav-item" data-element="history">
+                                <i class="fas fa-bell"></i> Alert History
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </aside>
+
+            <div class="content-area">
+                <div class="content-panel" id="content-panel">
+
+                    <!-- Status -->
+                    <section class="element-section active" id="homepage">
+                        <div class="status-indicator-group sa-section-gap" id="summary"></div>
+                        <div class="sa-modem-grid" id="modems">
+                            <div class="element-example"><p class="sa-empty">Loading...</p></div>
+                        </div>
+                        <div class="element-example">
+                            <h3><i class="fas fa-bell"></i> Recent Alerts</h3>
+                            <div id="recent-alerts"><p class="sa-empty">No alerts yet.</p></div>
+                        </div>
+                    </section>
+
+                    <!-- Settings -->
+                    <section class="element-section" id="settings">
+                        <form id="settings-form" autocomplete="off">
+                            <div class="element-example sa-section-gap">
+                                <h3><i class="fas fa-signal"></i> Monitored Metrics</h3>
+                                <p class="sa-hint">An alert is sent when a metric drops below its threshold, and again when it recovers.</p>
+                                <div class="sa-scroll">
+                                    <table class="sa-table">
+                                        <thead>
+                                            <tr><th>Metric</th><th>Now</th><th>Alert below</th><th></th></tr>
+                                        </thead>
+                                        <tbody id="metric-rows"></tbody>
+                                    </table>
+                                </div>
+                                <div class="sa-toolbar">
+                                    <select class="form-select" id="add-metric-select" aria-label="Metric to add"></select>
+                                    <button type="button" class="btn btn-secondary" id="add-metric-btn">
+                                        <i class="fas fa-plus"></i> Add Metric
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="element-example sa-section-gap">
+                                <h3><i class="fas fa-clock"></i> Timing</h3>
+                                <div class="sa-row-fields">
+                                    <div class="form-field">
+                                        <label for="recovery-seconds">Recovery time (seconds)</label>
+                                        <input type="number" id="recovery-seconds" class="form-input" min="0" max="3600" step="1" required>
+                                        <p class="sa-hint">How long a metric must stay above its threshold before the recovery alert is sent.</p>
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="poll-interval">Check every (seconds)</label>
+                                        <input type="number" id="poll-interval" class="form-input" min="1" max="300" step="1" required>
+                                        <p class="sa-hint">How often modem signal is read.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="sa-toolbar">
+                                <button type="submit" class="btn btn-primary" id="save-btn">
+                                    <i class="fas fa-save"></i> Save
+                                </button>
+                                <button type="button" class="btn btn-secondary" id="revert-btn">
+                                    <i class="fas fa-undo"></i> Revert
+                                </button>
+                                <span class="sa-dirty" id="dirty-flag"><i class="fas fa-circle"></i> Unsaved changes</span>
+                            </div>
+                            <p class="sa-note">Settings are saved to this router's SDK appdata. If the same fields are set in NetCloud Manager group or device SDK Data, NetCloud Manager can replace them on its next configuration sync.</p>
+                        </form>
+                    </section>
+
+                    <!-- Alert history -->
+                    <section class="element-section" id="history">
+                        <div class="element-example">
+                            <div class="sa-scroll" id="history-table"><p class="sa-empty">Loading...</p></div>
+                            <div class="sa-toolbar">
+                                <button type="button" class="btn btn-secondary" id="clear-history-btn">
+                                    <i class="fas fa-trash"></i> Clear History
+                                </button>
+                            </div>
+                            <p class="sa-note">The last 100 alerts are kept on the router. Clearing the history here does not remove alerts from NetCloud Manager.</p>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Help Modal -->
+    <div class="modal-overlay" id="help-modal">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h2><i class="fas fa-question-circle"></i> Help</h2>
+                <button type="button" class="modal-close" id="help-modal-close" title="Close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="help-modal-body">
+                <div class="modal-loading"><div class="spinner-circle"></div><p>Loading help...</p></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Info Modal -->
+    <div class="modal-overlay" id="info-modal">
+        <div class="modal-container modal-sm">
+            <div class="modal-header">
+                <h2><i class="fas fa-info-circle"></i> Device Info</h2>
+                <button type="button" class="modal-close" id="info-modal-close" title="Close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="info-modal-body">
+                <div class="modal-loading"><div class="spinner-circle"></div><p>Loading info...</p></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="static/js/script.js"></script>
+    <script src="static/js/signal_alert.js"></script>
+</body>
+</html>
